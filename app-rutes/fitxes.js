@@ -111,11 +111,19 @@ const llista=t=>`<ul>${String(t||'').split('\n').map(x=>x.trim()).filter(Boolean
 const par=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('');
 
 // ---------- dibuixos (SVG, sense mapes de fons: funciona sense cobertura) ----------
-function svgPerfil(D,ds){ const q=D.q, W=520, H=150, L=q.cd[q.n-1], zx=D.zmax, zn=D.zmin, dz=Math.max(50,zx-zn);
-  const X=d=>(30+(d/L)*(W-40)).toFixed(1), Y=z=>(H-20-((z-zn)/dz)*(H-40)).toFixed(1);
-  let g=`<svg viewBox="0 0 ${W} ${H}" class="perfil"><polygon points="${X(0)},${H-20} ${q.p.map((p,i)=>X(q.cd[i])+','+Y(p[2])).join(' ')} ${X(L)},${H-20}" fill="#e7dcc4" stroke="#7a1f1f" stroke-width="1.5"/>`;
-  g+=`<text x="2" y="${+Y(zx)+4}" class="wpt">${Math.round(zx)}</text><text x="2" y="${H-22}" class="wpt">${Math.round(zn)}</text>`;
-  q.wp.forEach(w=>{ if(ds&&ds[w.k]==null) return; g+=`<line x1="${X(q.cd[w.i])}" y1="${Y(q.p[w.i][2])}" x2="${X(q.cd[w.i])}" y2="${H-20}" stroke="#999" stroke-dasharray="2 2"/><text x="${X(q.cd[w.i])}" y="${H-6}" class="wpt" text-anchor="${q.cd[w.i]<L*0.08?'start':q.cd[w.i]>L*0.92?'end':'middle'}">${esc(ds?(ds[w.k].length>26?ds[w.k].slice(0,25)+'…':ds[w.k]):w.k)}</text>`; });
+function svgPerfil(D,ds){ // etiquetes a dalt, en files, sense trepitjar-se; línia de guia fins al punt del perfil
+  const q=D.q, W=720, L=q.cd[q.n-1], zx=D.zmax, zn=D.zmin, dz=Math.max(50,zx-zn), FS=11, CW=FS*(ds?0.6:0.56), PL=34, PR=10;
+  const pts=q.wp.filter(w=>!ds||ds[w.k]!=null).map(w=>({w,x:PL+(q.cd[w.i]/L)*(W-PL-PR),z:q.p[w.i][2],t:ds?(ds[w.k].length>34?ds[w.k].slice(0,33)+'…':ds[w.k]):w.k}));
+  const files=[]; pts.forEach(p=>{ const w=p.t.length*CW+8; let x0=Math.max(2,Math.min(W-2-w,p.x-w/2)); p.x0=x0; p.w=w;
+    let r=0; while(files[r]&&files[r].some(([a,b])=>x0<b+6&&x0+w>a-6)) r++; (files[r]=files[r]||[]).push([x0,x0+w]); p.r=r; });
+  const NR=Math.max(1,files.length), TOP=NR*(FS+6)+8, HP=120, H=TOP+HP+26, base=TOP+HP;
+  const X=d=>(PL+(d/L)*(W-PL-PR)), Y=z=>(base-((z-zn)/dz)*(HP-10));
+  let g=`<svg viewBox="0 0 ${W} ${H}" class="perfil"><polygon points="${X(0).toFixed(1)},${base} ${q.p.map((p,i)=>X(q.cd[i]).toFixed(1)+','+Y(p[2]).toFixed(1)).join(' ')} ${X(L).toFixed(1)},${base}" fill="#e7dcc4" stroke="#7a1f1f" stroke-width="1.6"/>`;
+  g+=`<text x="${PL-4}" y="${(Y(zx)+4).toFixed(1)}" font-size="10" text-anchor="end" fill="#555">${Math.round(zx)}</text><text x="${PL-4}" y="${base}" font-size="10" text-anchor="end" fill="#555">${Math.round(zn)}</text>`;
+  const pas=L>15000?5:L>6000?2:1; for(let k=0;k*1000<=L;k+=pas){ const x=X(k*1000).toFixed(1); g+=`<line x1="${x}" y1="${base}" x2="${x}" y2="${base+4}" stroke="#555"/><text x="${x}" y="${base+16}" font-size="10" text-anchor="middle" fill="#555">${k} km</text>`; }
+  pts.forEach(p=>{ const ty=8+p.r*(FS+6)+FS, cx=Math.min(Math.max(p.x,p.x0+4),p.x0+p.w-4);
+    g+=`<line x1="${p.x.toFixed(1)}" y1="${Y(p.z).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${ty+3}" stroke="#888" stroke-width=".8" stroke-dasharray="2 2"/><circle cx="${p.x.toFixed(1)}" cy="${Y(p.z).toFixed(1)}" r="2.6" fill="#7a1f1f"/>`+
+      `<text x="${(p.x0+4).toFixed(1)}" y="${ty}" font-size="${FS}" font-family="Arial,sans-serif" font-weight="${ds?700:400}" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(p.t)}</text>`; });
   return g+'</svg>'; }
 
 // ---------- mapa topogràfic de l'app (ICGC a Catalunya, IGN MTN a la resta), amb les teselles incrustades ----------
