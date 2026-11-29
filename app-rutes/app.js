@@ -583,18 +583,53 @@ function pintaBriefing(){ const el=$('bri'); if(!el) return; const B=briDades(),
 
 // ---------- Cobertura del 112 (captura del mapa i resum, per ruta) ----------
 const COB_KEY='petjada-ruta-cob-'+RUTA.id;
+// Cobertura del 112: enllaços als mapes oficials i captura amb la ruta situada a sobre (dos punts de referència)
+const COB_HIPER='https://sig.gencat.cat/visors/hipermapa.html#param=param&layers=TELCO_COBERTURA_112', COB_PALS='https://112.gencat.cat/ca/inici/';
+function cobPunts(){ const L=[]; DIES.forEach((d,j)=>{ const r=RUTES[d]; L.push({d,j,pts:r.pts,wp:r.wp}); }); return L; }
+function cobRefs(){ const D=cobPunts(), a=D[0].pts[0], ini={k:D[0].wp[0].k,n:'l\'inici ('+D[0].wp[0].k+')',ll:[a[0],a[1]]}; let far=null;
+  D.forEach(x=>x.wp.forEach(w=>{ const p=x.pts[w.i], dd=hav([a[0],a[1]],[p[0],p[1]]); if(!far||dd>far.dd) far={k:w.k,n:(w.n||w.k),ll:[p[0],p[1]],dd}; }));
+  return [ini,far]; }
+const mercZ=(la,lo)=>{ const s=Math.sin(la*Math.PI/180); return {x:(lo+180)/360, y:0.5-Math.log((1+s)/(1-s))/(4*Math.PI)}; };
+// transformació de semblança (escala, gir i desplaçament) de Mercator a píxels de la imatge, a partir de 2 punts
+function cobTransf(c){ if(!c.ref||c.ref.length<2) return null; const R2=cobRefs(), m1=mercZ(...R2[0].ll), m2=mercZ(...R2[1].ll), [i1,i2]=c.ref;
+  const dmx=m2.x-m1.x, dmy=m2.y-m1.y, dix=i2[0]-i1[0], diy=i2[1]-i1[1], den=dmx*dmx+dmy*dmy; if(!den) return null;
+  const ar=(dix*dmx+diy*dmy)/den, ai=(diy*dmx-dix*dmy)/den;
+  return (la,lo)=>{ const m=mercZ(la,lo), dx=m.x-m1.x, dy=m.y-m1.y; return [i1[0]+ar*dx-ai*dy, i1[1]+ai*dx+ar*dy]; }; }
+function cobSVG(c,W,H){ const T=cobTransf(c); if(!T) return ''; const sc=Math.max(W,H)/700, cols=['#d0021b','#7a3cc8','#0b6fb8'];
+  let g=''; cobPunts().forEach(x=>{ const ps=x.pts.map(p=>T(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ');
+    g+=`<polyline points="${ps}" fill="none" stroke="#fff" stroke-width="${7*sc}" stroke-linejoin="round" opacity=".85"/><polyline points="${ps}" fill="none" stroke="${cols[x.j%3]}" stroke-width="${3.6*sc}" stroke-linejoin="round"/>`;
+    (APLUS&&APLUS[x.d]||[]).forEach(b=>{ const q=b.pts.map(p=>T(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' '); g+=`<polyline points="${q}" fill="none" stroke="#2e8b57" stroke-width="${3*sc}" stroke-dasharray="${2*sc} ${5*sc}" stroke-linecap="round"/>`; });
+    x.wp.forEach(w=>{ const [u,v]=T(x.pts[w.i][0],x.pts[w.i][1]); g+=`<circle cx="${u.toFixed(1)}" cy="${v.toFixed(1)}" r="${4*sc}" fill="#fff" stroke="#222" stroke-width="${1.5*sc}"/><text x="${(u+6*sc).toFixed(1)}" y="${(v-5*sc).toFixed(1)}" font-size="${12*sc}" font-family="Arial" font-weight="700" fill="#222" stroke="#fff" stroke-width="${3*sc}" paint-order="stroke">${esc(w.k)}</text>`; }); });
+  return `<svg viewBox="0 0 ${W} ${H}" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none">${g}</svg>`; }
+// imatge amb la ruta dibuixada (per a la fitxa tècnica)
+async function cobCompo(c){ if(!c.img||!c.ref) return null; const im=new Image(); im.src=c.img; await im.decode(); const W=im.naturalWidth, H=im.naturalHeight;
+  const svg=new Blob([cobSVG(c,W,H).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" ')],{type:'image/svg+xml'}), u=URL.createObjectURL(svg), ov=new Image(); ov.src=u; await ov.decode();
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.drawImage(im,0,0); x.drawImage(ov,0,0); URL.revokeObjectURL(u); return cv.toDataURL('image/jpeg',0.82); }
+window.cobComposicio=()=>{ let c={}; try{c=JSON.parse(localStorage.getItem(COB_KEY))||{}}catch(e){} return cobCompo(c); };
+window.cobText=()=>{ try{ return (JSON.parse(localStorage.getItem(COB_KEY))||{}).txt||''; }catch(e){ return ''; } };
 function pintaCob(){ const el=$('cob'); if(!el) return; let c={}; try{c=JSON.parse(localStorage.getItem(COB_KEY))||{}}catch(e){}
-  el.innerHTML=(c.img?`<a href="${c.img}" target="_blank"><img src="${c.img}" style="width:100%;border-radius:8px;border:1px solid #d9d3c6" alt="Mapa de cobertura de la ruta"></a>`:'<p class="nota">Encara no hi ha cap mapa de cobertura per a aquesta ruta.</p>')+
-    `<div class="botons" style="margin-top:8px"><label class="btn s" style="text-align:center">${c.img?'Canviar la captura':'Afegir captura del mapa'}<input type="file" accept="image/*" id="cob-f" hidden></label>${c.img?'<button class="btn s" id="cob-x">Treure-la</button>':''}</div>
+  const R2=cobRefs(), fase=c.img&&(!c.ref||c.ref.length<2)?(c.ref||[]).length:-1;
+  el.innerHTML=`<p class="nota"><b>1.</b> Obre el mapa oficial de cobertura teòrica del 112 (taca de cobertura de tots els operadors), busca-hi la zona de la ruta i fes-ne una captura de pantalla.</p>
+    <div class="botons" style="margin:6px 0"><a class="btn s" href="${COB_HIPER}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Mapa de cobertura del 112 ↗</a><a class="btn s" href="${COB_PALS}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Pals de cobertura del 112 ↗</a></div>
+    <p class="nota"><b>2.</b> Penja la captura i toca a sobre on hi ha dos punts de la ruta: l'app hi dibuixa el recorregut a sobre.</p>
+    <div class="botons" style="margin:6px 0"><label class="btn s" style="text-align:center">${c.img?'Canviar la captura':'Penjar la captura'}<input type="file" accept="image/*" id="cob-f" hidden></label>${c.img?`<button class="btn s" id="cob-r">Tornar a situar la ruta</button><button class="btn s" id="cob-x">Treure-la</button>`:''}</div>
+    ${fase>=0?`<div class="avis on" style="position:static;margin:6px 0">Toca a la imatge on és <b>${esc(fase===0?R2[0].n:R2[1].n)}</b> (${fase+1} de 2). Amplia la captura abans de fer-la perquè es vegin els noms dels llocs.</div>`:''}
+    ${c.img?`<div id="cob-box" style="position:relative;line-height:0;border:1px solid #d9d3c6;border-radius:8px;overflow:hidden;${fase>=0?'cursor:crosshair':''}"><img id="cob-img" src="${c.img}" style="width:100%;display:block" alt="Mapa de cobertura amb la ruta"></div>`:'<p class="nota">Encara no hi ha cap captura per a aquesta ruta.</p>'}
     <textarea id="cob-t" rows="3" placeholder="Trams amb senyal i sense (p. ex. «amb senyal: carena P3–P5; sense: obaga P1–P2»)" style="width:100%;margin-top:8px;font:inherit;border:1px solid #d9d3c6;border-radius:8px;padding:8px">${esc(c.txt||'')}</textarea>
-    <p class="nota" style="margin-top:6px">Fes la captura a casa amb el mapa de cobertura teòrica del 112 (dades obertes de la Generalitat) i dibuixa-hi la ruta. Queda desada al mòbil i es veu sense cobertura. <a href="https://analisi.transparenciacatalunya.cat/Urbanisme-infraestructures/Cobertura-m-bil-112/4tqz-ha5q" target="_blank" rel="noopener">Dades de cobertura del 112 ↗</a></p>`;
+    <p class="nota" style="margin-top:6px">La cobertura és teòrica (no són mesures reals sobre el terreny). Queda desada al mòbil i es veu sense cobertura; també surt a la fitxa tècnica del guia.</p>`;
   const desa=o=>{ try{localStorage.setItem(COB_KEY,JSON.stringify(o)); return true}catch(e){ alert('No hi cap: prova amb una captura més petita.'); return false} };
   $('cob-t').oninput=()=>{ c.txt=$('cob-t').value; desa(c); };
-  if($('cob-x')) $('cob-x').onclick=()=>{ delete c.img; desa(c); pintaCob(); };
-  $('cob-f').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const im=new Image(), u=URL.createObjectURL(f);
-    im.onload=()=>{ const k=Math.min(1,1400/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k);
-      cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); c.img=cv.toDataURL('image/jpeg',0.75); URL.revokeObjectURL(u); if(desa(c)) pintaCob(); };
-    im.src=u; };
+  if($('cob-x')) $('cob-x').onclick=()=>{ delete c.img; delete c.ref; desa(c); pintaCob(); };
+  if($('cob-r')) $('cob-r').onclick=()=>{ c.ref=[]; desa(c); pintaCob(); };
+  const im=$('cob-img');
+  if(im){ const pon=()=>{ const W=im.naturalWidth, H=im.naturalHeight; if(!W) return; const b=$('cob-box'); const o=b.querySelector('svg'); if(o) o.remove(); if(fase<0) b.insertAdjacentHTML('beforeend',cobSVG(c,W,H)); };
+    if(im.complete) pon(); else im.onload=pon;
+    if(fase>=0) im.onclick=e=>{ const r=im.getBoundingClientRect(), u=(e.clientX-r.left)/r.width*im.naturalWidth, v=(e.clientY-r.top)/r.height*im.naturalHeight;
+      c.ref=(c.ref||[]).concat([[u,v]]); desa(c); pintaCob(); }; }
+  $('cob-f').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const im2=new Image(), u=URL.createObjectURL(f);
+    im2.onload=()=>{ const k=Math.min(1,1600/Math.max(im2.width,im2.height)), cv=document.createElement('canvas'); cv.width=Math.round(im2.width*k); cv.height=Math.round(im2.height*k);
+      cv.getContext('2d').drawImage(im2,0,0,cv.width,cv.height); c.img=cv.toDataURL('image/jpeg',0.8); c.ref=[]; URL.revokeObjectURL(u); if(desa(c)) pintaCob(); };
+    im2.src=u; };
 }
 
 // ---------- Obaga / solell, sol i confort del grup ----------

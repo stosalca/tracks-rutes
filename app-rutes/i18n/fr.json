@@ -340,7 +340,12 @@
 "Sense imatge.": "Sans image.",
 "Buscant fotos…": "Recherche de photos…",
 "Nom de la ruta canviat.": "Nom de l'itinéraire modifié.",
-"Configurar el token de GitHub": "Configurer le jeton GitHub"
+"Configurar el token de GitHub": "Configurer le jeton GitHub",
+"Mapa de cobertura del 112 ↗": "Carte de couverture du 112 ↗",
+"Pals de cobertura del 112 ↗": "Poteaux de couverture du 112 ↗",
+"Penjar la captura": "Envoyer la capture",
+"Tornar a situar la ruta": "Replacer l'itinéraire",
+"Treure-la": "La retirer"
 },
 "glossari": {
 "obaga": "ubac",

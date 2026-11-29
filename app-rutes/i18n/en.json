@@ -120,7 +120,7 @@
 "Cobertura del 112": "112 coverage",
 "Encara no hi ha cap mapa de cobertura per a aquesta ruta.": "No coverage map for this route yet.",
 "Afegir captura del mapa": "Add map screenshot",
-"Canviar la captura": "Change screenshot",
+"Canviar la captura": "Change the screenshot",
 "Protocol (PAS)": "Protocol (Protect, Alert, Assist)",
 "Protegir": "Protect",
 "Avisar": "Alert",
@@ -340,7 +340,12 @@
 "Sense imatge.": "No image.",
 "Buscant fotos…": "Searching photos…",
 "Nom de la ruta canviat.": "Route name changed.",
-"Configurar el token de GitHub": "Set up the GitHub token"
+"Configurar el token de GitHub": "Set up the GitHub token",
+"Mapa de cobertura del 112 ↗": "112 coverage map ↗",
+"Pals de cobertura del 112 ↗": "112 coverage posts ↗",
+"Penjar la captura": "Upload the screenshot",
+"Tornar a situar la ruta": "Place the route again",
+"Treure-la": "Remove it"
 },
 "glossari": {
 "obaga": "shady side",

@@ -364,6 +364,12 @@ FULL = [
 ("Buscant fotos…","Buscando fotos…","Searching photos…","Recherche de photos…","Ricerca foto…"),
 ("Nom de la ruta canviat.","Nombre de la ruta cambiado.","Route name changed.","Nom de l'itinéraire modifié.","Nome del percorso cambiato."),
 ("Configurar el token de GitHub","Configurar el token de GitHub","Set up the GitHub token","Configurer le jeton GitHub","Configura il token di GitHub"),
+("Mapa de cobertura del 112 ↗","Mapa de cobertura del 112 ↗","112 coverage map ↗","Carte de couverture du 112 ↗","Mappa di copertura del 112 ↗"),
+("Pals de cobertura del 112 ↗","Postes de cobertura del 112 ↗","112 coverage posts ↗","Poteaux de couverture du 112 ↗","Pali di copertura del 112 ↗"),
+("Penjar la captura","Subir la captura","Upload the screenshot","Envoyer la capture","Carica lo screenshot"),
+("Canviar la captura","Cambiar la captura","Change the screenshot","Changer la capture","Cambia lo screenshot"),
+("Tornar a situar la ruta","Volver a situar la ruta","Place the route again","Replacer l'itinéraire","Riposiziona il percorso"),
+("Treure-la","Quitarla","Remove it","La retirer","Rimuovila"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

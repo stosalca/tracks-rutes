@@ -340,7 +340,12 @@
 "Sense imatge.": "Sin imagen.",
 "Buscant fotos…": "Buscando fotos…",
 "Nom de la ruta canviat.": "Nombre de la ruta cambiado.",
-"Configurar el token de GitHub": "Configurar el token de GitHub"
+"Configurar el token de GitHub": "Configurar el token de GitHub",
+"Mapa de cobertura del 112 ↗": "Mapa de cobertura del 112 ↗",
+"Pals de cobertura del 112 ↗": "Postes de cobertura del 112 ↗",
+"Penjar la captura": "Subir la captura",
+"Tornar a situar la ruta": "Volver a situar la ruta",
+"Treure-la": "Quitarla"
 },
 "glossari": {
 "obaga": "umbría",
