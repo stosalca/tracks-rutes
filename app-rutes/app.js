@@ -626,10 +626,8 @@ function pintaCob(){ const el=$('cob'); if(!el) return; let c={}; try{c=JSON.par
     if(im.complete) pon(); else im.onload=pon;
     if(fase>=0) im.onclick=e=>{ const r=im.getBoundingClientRect(), u=(e.clientX-r.left)/r.width*im.naturalWidth, v=(e.clientY-r.top)/r.height*im.naturalHeight;
       c.ref=(c.ref||[]).concat([[u,v]]); desa(c); pintaCob(); }; }
-  $('cob-f').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const im2=new Image(), u=URL.createObjectURL(f);
-    im2.onload=()=>{ const k=Math.min(1,1600/Math.max(im2.width,im2.height)), cv=document.createElement('canvas'); cv.width=Math.round(im2.width*k); cv.height=Math.round(im2.height*k);
-      cv.getContext('2d').drawImage(im2,0,0,cv.width,cv.height); c.img=cv.toDataURL('image/jpeg',0.8); c.ref=[]; URL.revokeObjectURL(u); if(desa(c)) pintaCob(); };
-    im2.src=u; };
+  $('cob-f').onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
+    try{ c.img=await llegeixImatge(f,1600,0.82); c.ref=[]; if(desa(c)) pintaCob(); }catch(err){ alert('No s\'ha pogut llegir la imatge: '+err.message); } };
 }
 
 // ---------- Obaga / solell, sol i confort del grup ----------

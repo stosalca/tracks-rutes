@@ -85,9 +85,7 @@ $('fx-img-bus').onclick=async()=>{ const el=$('fx-img-ll'); el.innerHTML='<p cla
   el.innerHTML=L.length?L.map((f,i)=>`<img src="${esc(f.thumb)}" data-i="${i}" title="${esc(f.titol)}" style="width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;cursor:pointer">`).join(''):'<p class="nota">No he trobat fotos apaïsades a prop (cal cobertura). Pots pujar-ne una de teva.</p>';
   el.querySelectorAll('img').forEach(im=>im.onclick=()=>{ desaImg(L[+im.dataset.i]); el.innerHTML=''; }); };
 $('fx-img-x').onclick=()=>desaImg({cap:true});
-$('fx-img-up').onchange=async()=>{ const f=$('fx-img-up').files[0]; if(!f) return; const im=new Image(); im.src=URL.createObjectURL(f); await im.decode();
-  const k=Math.min(1,1600/im.width), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  const src=c.toDataURL('image/jpeg',0.82); desaImg({src,thumb:src,credit:'Foto: '+(llegeixF().empresa||'Petjada'),propia:true}); };
+$('fx-img-up').onchange=async()=>{ const f=$('fx-img-up').files[0]; if(!f) return; const src=await llegeixImatge(f,1600,0.82); desaImg({src,thumb:src,credit:'Foto: '+(llegeixF().empresa||'Petjada'),propia:true}); };
 pintaImgSel();
 
 // ---------- dades de la ruta per dia ----------

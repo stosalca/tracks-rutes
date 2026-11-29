@@ -559,6 +559,18 @@ async function sincronitzaPublicades(){
   return n;
 }
 
+// ---------- imatges triades pel guia (captures, fotos): reduir-les a JPEG amb fons blanc ----------
+window.llegeixImatge=async function(f,maxPx,q){ const dataURL=()=>new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=ko; r.readAsDataURL(f); });
+  let src=null, W=0, H=0;
+  try{ src=await createImageBitmap(f,{imageOrientation:'from-image'}); W=src.width; H=src.height; }catch(e){}
+  if(!src){ const u=URL.createObjectURL(f); src=new Image(); src.src=u; try{ await src.decode(); }catch(e){ await new Promise(r=>{ src.onload=r; src.onerror=r; }); } W=src.naturalWidth; H=src.naturalHeight; }
+  if(!W||!H) return await dataURL();
+  const k=Math.min(1,maxPx/Math.max(W,H)), cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(W*k)); cv.height=Math.max(1,Math.round(H*k));
+  const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.drawImage(src,0,0,cv.width,cv.height);
+  // si ha sortit tota negra (alguns mòbils no deixen dibuixar la imatge), es fa servir l'original
+  try{ const d=x.getImageData(0,0,cv.width,cv.height).data; let s=0,n=0; for(let i=0;i<d.length;i+=4*97){ s+=d[i]+d[i+1]+d[i+2]; n++; } if(n&&s/n<6){ const o=await dataURL(); if(o.length<4.5e6) return o; } }catch(e){}
+  return cv.toDataURL('image/jpeg',q||0.8); };
+
 // ---------- GitHub: pujar rutes, activitats i fitxes al repositori ----------
 // Token personal de GitHub (fine-grained, només el repositori, permís Contents: read and write). Es desa només en aquest mòbil.
 const GHK='petjada-github';
