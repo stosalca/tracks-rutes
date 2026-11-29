@@ -1,0 +1,23 @@
+name: Consulta (OSM i Strava per a una zona)
+on:
+  push:
+    paths: ['eines/consulta/peticio.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  consulta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descarregar OSM i teselles de Strava
+        env:
+          STRAVA_KEY_PAIR_ID: ${{ secrets.STRAVA_KEY_PAIR_ID }}
+          STRAVA_POLICY: ${{ secrets.STRAVA_POLICY }}
+          STRAVA_SIGNATURE: ${{ secrets.STRAVA_SIGNATURE }}
+        run: python3 eines/consulta/consulta.py eines/consulta/peticio.json /tmp/out
+      - name: Publicar a la branca consultes
+        run: |
+          cd /tmp/out
+          git init -q -b consultes && git add . && git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "Consulta"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" consultes
