@@ -1,1 +1,1 @@
-{"motiu":"Obac: drecera P7-P15 i accés al pàrquing","bbox":[41.612,1.945,41.658,1.982],"zooms":[12,14,15,16]}
+{"motiu": "WMS cobertura 112", "bbox": [41.64, 1.96, 41.641, 1.961], "zooms": [], "urls": ["https://sig.gencat.cat/ows/TELECOMUNICACIONS/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=TELCO_COBERTURA_112&STYLES=&SRS=EPSG:3857&BBOX=215962,5103700,221528,5111100&WIDTH=600&HEIGHT=800&FORMAT=image/png&TRANSPARENT=true", "https://sig.gencat.cat/ows/TELECOMUNICACIONS/wms?SERVICE=WMS&REQUEST=GetCapabilities"]}

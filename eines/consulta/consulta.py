@@ -21,4 +21,9 @@ for z in pet.get('zooms',[12,15]):
         for u in us:
             try: b=get(u,t=30); open(f'{out}/strava/{z}_{x}_{y}.png','wb').write(b); log.append(f'strava {z}/{x}/{y} ok {"auth" if "auth" in u else "pub"} {len(b)}'); break
             except Exception as e: log.append(f'strava {z}/{x}/{y} ko: {e}')
+for k,u in enumerate(pet.get('urls',[])):
+    try:
+        rq=urllib.request.Request(u,headers={'User-Agent':'petjada-consulta/1.0','Origin':'https://stosalca.github.io'}); r=urllib.request.urlopen(rq,timeout=60); b=r.read()
+        open(f'{out}/url{k}.bin','wb').write(b); open(f'{out}/url{k}.headers.txt','w').write(u+'\n'+str(r.status)+'\n'+str(r.headers)); log.append(f'url{k} ok {len(b)} {r.headers.get("Content-Type")} ACAO={r.headers.get("Access-Control-Allow-Origin")}')
+    except Exception as e: log.append(f'url{k} ko {e}')
 json.dump(pet,open(f'{out}/peticio.json','w')); open(f'{out}/log.txt','w').write('\n'.join(log)+'\n'); print('\n'.join(log))
