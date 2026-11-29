@@ -558,6 +558,40 @@ async function sincronitzaPublicades(){
   return n;
 }
 
+// ---------- GitHub: pujar rutes, activitats i fitxes al repositori ----------
+// Token personal de GitHub (fine-grained, només el repositori, permís Contents: read and write). Es desa només en aquest mòbil.
+const GHK='petjada-github';
+const ghConf=()=>llegeix(GHK,{});
+const slugRuta=s=>String(s||'ruta').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'ruta';
+const b64=t=>{ const b=new TextEncoder().encode(t); let s=''; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); };
+function ghHeaders(){ const c=ghConf(); if(!(c.token||'').trim()) throw new Error('falta el token de GitHub (apartat «GitHub», a la pestanya Rutes)'); return {Authorization:'Bearer '+c.token.trim(),Accept:'application/vnd.github+json'}; }
+const ghRepo=()=>(ghConf().repo||'stosalca/tracks-rutes').trim();
+async function ghPut(path,text,msg){
+  if(!navigator.onLine) throw new Error('sense connexió: torna-ho a provar amb cobertura');
+  const H=ghHeaders(), u=`https://api.github.com/repos/${ghRepo()}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+  let sha; const g=await fetchT(u+'?ref=main&t='+Date.now(),20000,{headers:H,cache:'no-store'});
+  if(g.ok) sha=(await g.json()).sha; else if(g.status===401) throw new Error('el token de GitHub no és vàlid o ha caducat');
+  const r=await fetchT(u,60000,{method:'PUT',headers:H,body:JSON.stringify({message:msg,content:b64(text),branch:'main',...(sha?{sha}:{})})});
+  if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(r.status===401?'el token de GitHub no és vàlid o ha caducat':(r.status===403||r.status===404)?'el token no té permís d\'escriptura a '+ghRepo():(j.message||'HTTP '+r.status)); }
+  return (await r.json()).content.html_url;
+}
+async function ghProva(){ const r=await fetchT(`https://api.github.com/repos/${ghRepo()}`,20000,{headers:ghHeaders(),cache:'no-store'});
+  if(r.status===401) throw new Error('token no vàlid o caducat'); if(!r.ok) throw new Error('no es troba el repositori '+ghRepo()+' amb aquest token');
+  const j=await r.json(); if(j.permissions&&!j.permissions.push) throw new Error('el token només pot llegir: cal permís Contents «Read and write»'); return j.full_name; }
+function gpxRuta(r){ const e=esc; let x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Petjada" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${e(r.nom)}</name></metadata>\n`;
+  r.dies.forEach(d=>d.wp.forEach(w=>{ const p=d.pts[w.i]; x+=`<wpt lat="${p[0]}" lon="${p[1]}"><ele>${Math.round(p[2])}</ele><name>${e(w.n)}</name>${w.desc?`<desc>${e(w.desc)}</desc>`:''}</wpt>\n`; }));
+  r.dies.forEach(d=>{ x+=`<trk><name>${e(d.titol)}</name><trkseg>`+d.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('')+`</trkseg></trk>\n`;
+    (d.plansb||[]).forEach(b=>{ x+=`<trk><name>${e(d.titol+' · pla '+b.id+(b.nom?' · '+b.nom:''))}</name><type>pla B</type><trkseg>`+b.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('')+`</trkseg></trk>\n`; }); });
+  return x+'</gpx>\n'; }
+// carpeta de la ruta al repositori: app-rutes/rutes/mobil/<nom>/ (no es publica sola; Claude la prepara i la passa a entrada/)
+const carpetaRuta=r=>'app-rutes/rutes/mobil/'+(r.repo||slugRuta(r.nom))+'/';
+async function pujaRuta(id,lg){ const r=carregaRuta(id); if(!r) throw new Error('no es troba la ruta'); r.repo=r.repo||slugRuta(r.nom); const base=carpetaRuta(r), s=r.repo;
+  lg('Pujant el GPX (track, waypoints i plans B)…'); await ghPut(base+s+'.gpx',gpxRuta(r),'Ruta des del mòbil: '+r.nom);
+  lg('Pujant les dades de la ruta…');
+  await ghPut(base+'ruta.json',JSON.stringify({nom:r.nom,dies:r.dies.map(d=>({titol:d.titol,data:d.data,sortida:d.sortida,objectiu:d.objectiu}))},null,1)+'\n','Ruta des del mòbil: '+r.nom+' (dades)');
+  await ghPut(base+'app.json',JSON.stringify(r),'Ruta des del mòbil: '+r.nom+' (app)');
+  r.pujada=new Date().toISOString(); desaRuta(r); lg('Pujada al repositori: '+base); return base; }
+
 // ---------- interfície de la biblioteca ----------
 let pendents=null; // dies llegits del GPX abans de crear la ruta
 function pintaLib(){
@@ -565,7 +599,7 @@ function pintaLib(){
   $('lib-llista').innerHTML=L.length?L.slice().reverse().map(x=>`<div class="lr ${x.id===act?'on':''}"><h3>${esc(x.nom)}${(carregaRuta(x.id)||{}).publicada?' <small class="pub">preparada per Claude</small>':''}</h3>
     <p class="nota">${x.dies.map(d=>esc(d.titol)+(d.data?' · '+new Date(d.data+'T12:00').toLocaleDateString((window.LOC||'ca-ES'),{weekday:'short',day:'numeric',month:'short'}):'')).join(' / ')}</p>
     <div class="botons" style="margin-top:6px"><button class="btn s" data-obre="${x.id}">${x.id===act?'Obrir':'Fer servir aquesta ruta'}</button>
-    <button class="btn s" data-xat="${x.id}">Guió amb Claude (xat)</button>${(CONF.key||'').trim()?`<button class="btn s" data-guio="${x.id}">Guió amb Claude (API)</button>`:''}<button class="btn s" data-hores="${x.id}">Dates i hores</button><button class="btn s" data-esb="${x.id}">Esborrar</button></div>
+    <button class="btn s" data-xat="${x.id}">Guió amb Claude (xat)</button>${(CONF.key||'').trim()?`<button class="btn s" data-guio="${x.id}">Guió amb Claude (API)</button>`:''}<button class="btn s" data-hores="${x.id}">Dates i hores</button><button class="btn s" data-puja="${x.id}">Pujar al repositori</button><button class="btn s" data-esb="${x.id}">Esborrar</button></div>${(carregaRuta(x.id)||{}).pujada?`<p class="nota">Pujada al repositori el ${new Date(carregaRuta(x.id).pujada).toLocaleString((window.LOC||'ca-ES'),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>`:''}
     <pre class="log" id="lg-${x.id}"></pre><div id="ed-${x.id}"></div></div>`).join(''):'<p class="nota">Encara no hi ha cap ruta. Crea\'n una a sota amb el GPX.</p>';
   const A=amagades();
   if(A.length) $('lib-llista').innerHTML+=`<details class="det" style="margin-top:8px"><summary>Rutes preparades per Claude que has esborrat (${A.length})</summary><p class="nota">No es tornen a baixar soles. Si en vols recuperar una, toca «Tornar a baixar».</p>`+
@@ -593,6 +627,8 @@ function pintaLib(){
         lg(`Fet: guió de ${Object.values(r2.info).reduce((a,x)=>a+Object.keys(x).length,0)} punts i ${r2.tels.length} telèfons.`+(llegeix(ACT,null)===id?' Recarregant…':'')); el.innerHTML='';
         if(llegeix(ACT,null)===id) setTimeout(()=>location.reload(),1200); }catch(e){ lg('No s\'ha pogut aplicar: '+e.message); } };
   });
+  document.querySelectorAll('[data-puja]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.puja, lg=m=>$('lg-'+id).textContent=m; b.disabled=true;
+    try{ await pujaRuta(id,lg); lg($('lg-'+id).textContent+'\nFet. Ara pots demanar a Claude que la prepari (fitxes, guió, publicar-la).'); }catch(e){ lg('No s\'ha pogut pujar: '+e.message); } b.disabled=false; });
   document.querySelectorAll('[data-hores]').forEach(b=>b.onclick=()=>{ const id=b.dataset.hores, r=carregaRuta(id), el=$('ed-'+id);
     el.innerHTML=r.dies.map((d,i)=>formDia(d,i,'e'+id)).join('')+`<div class="botons"><button class="btn s" id="sv-${id}">Desar</button></div>`;
     $('sv-'+id).onclick=()=>{ r.dies.forEach((d,i)=>llegeixFormDia(d,i,'e'+id)); r.horesLocals=true; desaRuta(r); el.innerHTML='<p class="nota">Desat.</p>'; if(llegeix(ACT,null)===id) location.reload(); }; });
@@ -606,6 +642,9 @@ function iniciaLib(){
   $('c-key').value=CONF.key||''; $('c-model').value=CONF.model||'claude-sonnet-5-5'; $('c-gnom').value=CONF.guiaNom||''; $('c-gtel').value=CONF.guiaTel||'';
   const dc=()=>{ const tenia=!!(CONF.key||'').trim(); CONF.key=$('c-key').value.trim(); CONF.model=$('c-model').value; CONF.guiaNom=$('c-gnom').value.trim(); CONF.guiaTel=$('c-gtel').value.trim(); escriu(CONFK,CONF); if(tenia!==!!CONF.key) pintaLib(); };
   ['c-key','c-model','c-gnom','c-gtel'].forEach(id=>$(id).onchange=dc);
+  { const g=ghConf(); $('g-tok').value=g.token||''; $('g-repo').value=g.repo||'stosalca/tracks-rutes';
+    const dg=()=>{ escriu(GHK,{token:$('g-tok').value.trim(),repo:$('g-repo').value.trim()||'stosalca/tracks-rutes'}); }; ['g-tok','g-repo'].forEach(id=>$(id).onchange=dg);
+    $('g-prova').onclick=async()=>{ dg(); $('g-log').textContent='Comprovant…'; try{ $('g-log').textContent='Correcte: pots pujar a '+await ghProva()+'.'; }catch(e){ $('g-log').textContent='No funciona: '+e.message; } }; }
   $('n-gpx').onchange=async()=>{
     try{ pendents=preparaDies(await Promise.all([...$('n-gpx').files].map(async f=>({name:f.name,text:await f.text()})))); }
     catch(e){ $('n-log').textContent=e.message; pendents=null; return; }
@@ -652,8 +691,11 @@ window.arrencaApp=function(){
   window.DATA_FI=fi.toISOString().slice(0,10);
   $('nom-ruta').textContent=r.nom; document.title='Petjada · '+r.nom;
   $('tabs-dies').innerHTML=r.dies.length>1?DIES.map(k=>`<button data-d="${k}">${esc(RUTES[k].curt)}</button>`).join(''):'';
-  const s=document.createElement('script'); s.src='app.js'; document.body.appendChild(s);
+  const s=document.createElement('script'); s.src='app.js';
+  s.onload=()=>['activitat.js','fitxes.js'].forEach(f=>{ const x=document.createElement('script'); x.src=f; document.body.appendChild(x); });
+  document.body.appendChild(s);
 };
 // per a les proves
+Object.assign(window,{ghPut,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
 window.__core={esborraRuta,puntsAuto,cruillesTrack,nomenaPB,camins,carregaDEM,alt,camins,nouGraf,node,aresta,dijkstra,cami,estat,hores,hav,unwpx,cost,preparaDies,sincronitzaPublicades,peticioClaude,aplicaResposta,llegeixGPX,situaWaypoints,vessantsDe,estat,creaRuta,generaGuio,carregaRuta,desaRuta};
 })();

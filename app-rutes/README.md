@@ -33,3 +33,10 @@ Obrir: https://stosalca.github.io/tracks-rutes/app-rutes/
 ## Idiomes
 
 Català, castellà, anglès, francès i italià (pestanya «Rutes» → Idioma; per defecte, l'idioma del mòbil). La interfície es tradueix amb `i18n.js` i els diccionaris `i18n/*.json`, que es generen amb `eines/i18n_font.py`. Per afegir o corregir una traducció, edita aquest fitxer i torna'l a executar. El contingut de cada ruta (guió, zona, telèfons) és en l'idioma en què es va preparar. La Viquipèdia i les cerques de serveis es fan en l'idioma triat.
+
+## Des del mòbil: pujar rutes, activitats i fitxes (des del 29/11/2026)
+
+- **Token de GitHub** (pestanya Rutes → GitHub): fine-grained, només aquest repositori, permís *Contents: Read and write*. Es desa només al mòbil.
+- **Pujar al repositori** (a cada ruta): `app-rutes/rutes/mobil/<ruta>/` amb el GPX (track, waypoints i plans B), `ruta.json` (mateix format que `entrada/`) i `app.json` (la ruta sencera de l'app). No es publica sola: Claude la revisa i la passa a `entrada/`.
+- **Activitat real** (pestanya Ruta): grava el GPS des de «Iniciar ruta»; km, D+/D−, temps total i en moviment, hora real a cada punt. Puja `app-rutes/activitats/<ruta>/<data>_<dia>.gpx` i `.json` (real vs previst).
+- **Fitxes** (pestanya Rutes): fitxa del client i fitxa tècnica del guia de la ruta activa (preu, persones, IVA, inclou/no inclou, material, pla C1/C2…). S'obren per imprimir o desar en PDF i es poden pujar a la carpeta de la ruta (`fitxa-client.html`, `fitxa-guia.html`, `fitxa.json`).

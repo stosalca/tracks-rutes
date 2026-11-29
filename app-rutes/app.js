@@ -1382,6 +1382,7 @@ function onFix(p){
   $('prec').hidden=false; $('prec').textContent='± '+Math.round(c.accuracy)+' m';
   $('gps').className='pill ok'; $('gps').textContent='GPS actiu';
   if(prova) return;
+  if(window.actRegistra) try{ actRegistra(c,p.timestamp); }catch(e){}
   if(c.accuracy>100){ $('gps').className='pill av'; $('gps').textContent='GPS poc precís'; render(); return; }
   aplica(locate(c.latitude,c.longitude));
 }
@@ -1445,7 +1446,7 @@ function canviaDia(d){dia=d; st.dia=d; save(); R=prepara(d); pos=null; pintaPara
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>canviaDia(b.dataset.d));
 $('b-gps').onclick=gpsOn;
 $('b-inici').onclick=()=>{const s=ds();
-  if(!s.inici){s.inici=Date.now();save();render();gpsOn();return}
+  if(!s.inici){s.inici=Date.now();save();render();gpsOn(); if(window.actInicia) actInicia(s.inici); return}
   editaInici();};
 function editaInici(){
   const s=ds(), inp=document.createElement('input'); inp.type='time'; inp.value=rel(new Date(s.inici));
