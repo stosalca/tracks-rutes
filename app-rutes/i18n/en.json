@@ -327,7 +327,10 @@
 "Una línia per element. Pla C: posa-hi horaris, telèfons, si cal reserva i com s'hi arriba.": "One line per item. Plan C: add times, phones, whether booking is needed and how to get there.",
 "Comprovar el token": "Check the token",
 "Token": "Token",
-"Repositori": "Repository"
+"Repositori": "Repository",
+"Punts destacats al mapa de la fitxa del client": "Highlighted points on the client sheet map",
+"(marca'ls i escriu el nom que vols que surti)": "(tick them and write the name to show)",
+"Preparant la fitxa i el mapa…": "Preparing the sheet and map…"
 },
 "glossari": {
 "obaga": "shady side",

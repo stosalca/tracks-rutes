@@ -351,6 +351,9 @@ FULL = [
 ("Comprovar el token","Comprobar el token","Check the token","Vérifier le jeton","Verifica il token"),
 ("Token","Token","Token","Jeton","Token"),
 ("Repositori","Repositorio","Repository","Dépôt","Repository"),
+("Punts destacats al mapa de la fitxa del client","Puntos destacados en el mapa de la ficha del cliente","Highlighted points on the client sheet map","Points remarquables sur la carte de la fiche client","Punti salienti sulla mappa della scheda cliente"),
+("(marca'ls i escriu el nom que vols que surti)","(márcalos y escribe el nombre que quieres que salga)","(tick them and write the name to show)","(coche-les et écris le nom à afficher)","(spuntali e scrivi il nome da mostrare)"),
+("Preparant la fitxa i el mapa…","Preparando la ficha y el mapa…","Preparing the sheet and map…","Préparation de la fiche et de la carte…","Preparazione della scheda e della mappa…"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

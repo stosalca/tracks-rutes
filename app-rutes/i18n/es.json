@@ -327,7 +327,10 @@
 "Una línia per element. Pla C: posa-hi horaris, telèfons, si cal reserva i com s'hi arriba.": "Una línea por elemento. Plan C: pon horarios, teléfonos, si hace falta reserva y cómo llegar.",
 "Comprovar el token": "Comprobar el token",
 "Token": "Token",
-"Repositori": "Repositorio"
+"Repositori": "Repositorio",
+"Punts destacats al mapa de la fitxa del client": "Puntos destacados en el mapa de la ficha del cliente",
+"(marca'ls i escriu el nom que vols que surti)": "(márcalos y escribe el nombre que quieres que salga)",
+"Preparant la fitxa i el mapa…": "Preparando la ficha y el mapa…"
 },
 "glossari": {
 "obaga": "umbría",

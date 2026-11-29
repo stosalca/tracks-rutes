@@ -20,6 +20,7 @@ const sec=document.createElement('section'); sec.className='card'; sec.id='fitxe
 sec.innerHTML=`<h2>Fitxes de la ruta activa <b data-noi18n>${esc(RUTA.nom)}</b></h2>
 <p class="nota">Omple les dades i genera la fitxa del client i la fitxa tècnica del guia. S'obren a punt per imprimir o desar en PDF (Imprimir → Desar com a PDF). La resta (trams, hores, plans B, meteo, telèfons) surt de la ruta.</p>
 ${camps.map(([k,l,t])=>`<label class="camp">${l}<input id="fx-${k}" ${t?`type="${t}"`:''} ${t==='number'?'min="0" step="any"':''}></label>`).join('')}
+<div id="fx-dest"></div>
 <label class="chk"><input type="checkbox" id="fx-iva"> IVA inclòs al preu</label>
 <label class="camp">IVA (%)<input id="fx-ivaPct" type="number" min="0" step="any"></label>
 <div class="nota" id="fx-total" style="margin:4px 0 8px;font-weight:700"></div>
@@ -29,9 +30,19 @@ ${arees.map(([k,l])=>`<label class="camp">${l}<textarea id="fx-${k}" rows="${k==
 <pre class="log" id="fx-log"></pre>`;
 const anc=lib.querySelectorAll('section.card')[1]; anc?anc.after(sec):lib.appendChild(sec);
 
-const llegeixF=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>{ const e=$('fx-'+k); o[k]=e.type==='number'?(+e.value||0):e.value; }); o.iva=$('fx-iva').checked; o.ivaPct=+$('fx-ivaPct').value||0; return o; };
+// punts destacats de la fitxa del client: per defecte inici, punt més alt i final; el nom es pot reescriure (p. ex. P17_Cim del Paller)
+const nomDest=w=>{ const n=(w.n||w.k).split(' · ').slice(1).join(' · '); return n&&n!==w.k?w.k+'_'+n:w.k; };
+function destDefecte(){ const o={}; DIES.forEach(k=>{ const r=RUTES[k], wp=r.wp; let hi=wp[0]; wp.forEach(w=>{ if(r.pts[w.i][2]>r.pts[hi.i][2]) hi=w; });
+  o[k]={}; [wp[0],hi,wp[wp.length-1]].forEach(w=>o[k][w.k]=nomDest(w)); }); return o; }
+function pintaDest(){ const D=(RUTA.fitxa&&RUTA.fitxa.dest)||destDefecte();
+  $('fx-dest').innerHTML=`<div class="camp" style="margin:6px 0">Punts destacats al mapa de la fitxa del client <span class="nota">(marca'ls i escriu el nom que vols que surti)</span></div>`+
+    DIES.map((k,i)=>(DIES.length>1?`<p class="nota" style="font-weight:700;margin-top:6px">Dia ${i+1}</p>`:'')+RUTES[k].wp.map(w=>{ const on=D[k]&&D[k][w.k]!=null;
+      return `<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" class="fxd-c" data-dk="${k}" data-wk="${esc(w.k)}" ${on?'checked':''} style="width:20px;height:20px;flex:none">
+        <input class="fxd-t" data-dk="${k}" data-wk="${esc(w.k)}" value="${esc(on?D[k][w.k]:nomDest(w))}" data-noi18n style="flex:1;min-width:0;padding:6px;border:1px solid #d9d3c6;border-radius:8px;font:inherit"><small class="nota" style="flex:none">${Math.round(RUTES[k].pts[w.i][2])} m</small></div>`; }).join('')).join(''); }
+function llegeixDest(){ const o={}; document.querySelectorAll('#fx-dest .fxd-c').forEach(c=>{ const k=c.dataset.dk; o[k]=o[k]||{}; if(c.checked){ const t=document.querySelector(`#fx-dest .fxd-t[data-dk="${k}"][data-wk="${window.CSS.escape(c.dataset.wk)}"]`); o[k][c.dataset.wk]=(t&&t.value.trim())||c.dataset.wk; } }); return o; }
+const llegeixF=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>{ const e=$('fx-'+k); o[k]=e.type==='number'?(+e.value||0):e.value; }); o.iva=$('fx-iva').checked; o.ivaPct=+$('fx-ivaPct').value||0; if($('fx-dest').children.length) o.dest=llegeixDest(); return o; };
 const desaF=()=>{ RUTA.fitxa=llegeixF(); try{ const r=carregaRutaG(RUTA.id); if(r){ r.fitxa=RUTA.fitxa; desaRutaG(r); } }catch(e){} total(); };
-const omple=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>$('fx-'+k).value=o[k]??''); $('fx-iva').checked=!!o.iva; $('fx-ivaPct').value=o.ivaPct; total(); };
+const omple=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>$('fx-'+k).value=o[k]??''); $('fx-iva').checked=!!o.iva; $('fx-ivaPct').value=o.ivaPct; pintaDest(); total(); };
 const eur=x=>x.toLocaleString('ca-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 function preus(o){ const tot=o.preu*o.persones, b=o.iva?tot/(1+o.ivaPct/100):tot, iv=o.iva?tot-b:tot*o.ivaPct/100;
   return {tot:o.iva?tot:tot+iv,base:b,iv,pp:o.iva?o.preu:o.preu*(1+o.ivaPct/100)}; }
@@ -60,28 +71,55 @@ const llista=t=>`<ul>${String(t||'').split('\n').map(x=>x.trim()).filter(Boolean
 const par=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('');
 
 // ---------- dibuixos (SVG, sense mapes de fons: funciona sense cobertura) ----------
-function svgMapa(D,ambPB){ const q=D.q, W=520, H=300, pts=q.xy.slice(); if(ambPB) D.pb.forEach(x=>x.b.xy.forEach(p=>pts.push(p)));
-  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
-  const s=Math.min((W-40)/Math.max(1,x1-x0),(H-40)/Math.max(1,y1-y0)), ox=(W-(x1-x0)*s)/2, oy=(H-(y1-y0)*s)/2, P=p=>[(ox+(p[0]-x0)*s).toFixed(1),(H-oy-(p[1]-y0)*s).toFixed(1)];
-  const pl=(a,st)=>`<polyline points="${a.map(p=>P(p).join(',')).join(' ')}" ${st}/>`;
-  let g=`<svg viewBox="0 0 ${W} ${H}" class="mapa"><rect width="${W}" height="${H}" fill="#f6f3ea"/>`;
-  if(ambPB) D.pb.forEach(x=>{ g+=pl(x.b.xy,'fill="none" stroke="#C55A11" stroke-width="2" stroke-dasharray="6 4"'); const m=P(x.b.xy[Math.floor(x.b.xy.length/2)]); g+=`<text x="${m[0]}" y="${m[1]}" class="pbt">${x.b.id}</text>`; });
-  g+=pl(q.xy,'fill="none" stroke="#7a1f1f" stroke-width="3"');
-  q.wp.forEach(w=>{ const [x,y]=P(q.xy[w.i]); g+=`<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="${+x+6}" y="${+y-5}" class="wpt">${esc(w.k)}</text>`; });
-  const m=1000*s, bx=W-20-m/2; g+=`<line x1="${bx}" y1="${H-14}" x2="${bx+m/2}" y2="${H-14}" stroke="#222" stroke-width="2"/><text x="${bx}" y="${H-18}" class="wpt">500 m</text><text x="18" y="22" class="nord">N ↑</text>`;
-  return g+'</svg>'; }
-function svgPerfil(D){ const q=D.q, W=520, H=150, L=q.cd[q.n-1], zx=D.zmax, zn=D.zmin, dz=Math.max(50,zx-zn);
+function svgPerfil(D,ds){ const q=D.q, W=520, H=150, L=q.cd[q.n-1], zx=D.zmax, zn=D.zmin, dz=Math.max(50,zx-zn);
   const X=d=>(30+(d/L)*(W-40)).toFixed(1), Y=z=>(H-20-((z-zn)/dz)*(H-40)).toFixed(1);
   let g=`<svg viewBox="0 0 ${W} ${H}" class="perfil"><polygon points="${X(0)},${H-20} ${q.p.map((p,i)=>X(q.cd[i])+','+Y(p[2])).join(' ')} ${X(L)},${H-20}" fill="#e7dcc4" stroke="#7a1f1f" stroke-width="1.5"/>`;
   g+=`<text x="2" y="${+Y(zx)+4}" class="wpt">${Math.round(zx)}</text><text x="2" y="${H-22}" class="wpt">${Math.round(zn)}</text>`;
-  q.wp.forEach(w=>{ g+=`<line x1="${X(q.cd[w.i])}" y1="${Y(q.p[w.i][2])}" x2="${X(q.cd[w.i])}" y2="${H-20}" stroke="#999" stroke-dasharray="2 2"/><text x="${X(q.cd[w.i])}" y="${H-6}" class="wpt" text-anchor="middle">${esc(w.k)}</text>`; });
+  q.wp.forEach(w=>{ if(ds&&ds[w.k]==null) return; g+=`<line x1="${X(q.cd[w.i])}" y1="${Y(q.p[w.i][2])}" x2="${X(q.cd[w.i])}" y2="${H-20}" stroke="#999" stroke-dasharray="2 2"/><text x="${X(q.cd[w.i])}" y="${H-6}" class="wpt" text-anchor="${q.cd[w.i]<L*0.08?'start':q.cd[w.i]>L*0.92?'end':'middle'}">${esc(ds?(ds[w.k].length>26?ds[w.k].slice(0,25)+'…':ds[w.k]):w.k)}</text>`; });
   return g+'</svg>'; }
 
+// ---------- mapa topogràfic de l'app (ICGC a Catalunya, IGN MTN a la resta), amb les teselles incrustades ----------
+function capaTopo(){ const p=RUTES[DIES[0]].pts[0];
+  return aCatalunya(p[0],p[1])?{url:'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/topografic/MON3857NW/{z}/{x}/{y}.png',zmax:16,attr:'Mapa topogràfic © Institut Cartogràfic i Geològic de Catalunya (CC BY 4.0)'}
+    :{url:MAPES.find(m=>m.id==='mtn').url,zmax:16,attr:'Mapa topogràfic © IGN · MTN'}; }
+const TSRC=new Map();
+async function tileSrc(u){ if(TSRC.has(u)) return TSRC.get(u); let s=u;
+  try{ const r=await fetchT(u+(u.includes('?')?'&':'?')+'pjf=1',15000,{mode:'cors',cache:'no-store'}); if(r.ok){ const b=await r.blob(); s=await new Promise(res=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=()=>res(u); f.readAsDataURL(b); }); } }catch(e){}
+  TSRC.set(u,s); return s; }
+async function mapaTopo(D,o){ const L=capaTopo(), tr=[D.q.p].concat(o.pb?D.pb.map(x=>x.b.pts):[]);
+  let la0=90,la1=-90,lo0=180,lo1=-180; tr.forEach(t=>t.forEach(p=>{ la0=Math.min(la0,p[0]); la1=Math.max(la1,p[0]); lo0=Math.min(lo0,p[1]); lo1=Math.max(lo1,p[1]); }));
+  let z=L.zmax, A, B; for(;z>9;z--){ A=wpx(la1,lo0,z); B=wpx(la0,lo1,z); if(B[0]-A[0]<=1400&&B[1]-A[1]<=1500) break; }
+  const bw=B[0]-A[0], bh=B[1]-A[1], mg=70; let Fw=Math.max(bw+2*mg,700), Fh=bh+2*mg;
+  if(Fh<0.62*Fw) Fh=0.62*Fw; if(Fh>1.0*Fw) Fw=Fh/1.0;
+  const cx=(A[0]+B[0])/2, cy=(A[1]+B[1])/2, x0=cx-Fw/2, y0=cy-Fh/2, u=Fw/700, P=(la,lo)=>{ const q=wpx(la,lo,z); return [(q[0]-x0).toFixed(1),(q[1]-y0).toFixed(1)]; };
+  const T=[]; for(let ty=Math.floor(y0/256); ty<=Math.floor((y0+Fh)/256); ty++) for(let tx=Math.floor(x0/256); tx<=Math.floor((x0+Fw)/256); tx++) T.push({tx,ty,u:L.url.replace('{z}',z).replace('{x}',tx).replace('{y}',ty)});
+  const srcs=await Promise.all(T.map(t=>tileSrc(t.u)));
+  const pc=(v,d)=>(v/d*100).toFixed(4)+'%';
+  let h=`<div class="topo" style="aspect-ratio:${Fw.toFixed(0)}/${Fh.toFixed(0)}">`+T.map((t,i)=>`<img src="${srcs[i]}" alt="" style="left:${pc(t.tx*256-x0,Fw)};top:${pc(t.ty*256-y0,Fh)};width:${pc(256.6,Fw)};height:${pc(256.6,Fh)}">`).join('');
+  const pl=(pts,st)=>`<polyline points="${pts.map(p=>P(p[0],p[1]).join(',')).join(' ')}" fill="none" stroke-linejoin="round" stroke-linecap="round" ${st}/>`;
+  const txt=(x,y,t,c,sz,anc)=>`<text x="${x}" y="${y}" font-size="${(sz*u).toFixed(1)}" font-family="Arial,sans-serif" font-weight="700" fill="${c}" stroke="#fff" stroke-width="${(3.2*u).toFixed(1)}" paint-order="stroke" text-anchor="${anc||'start'}">${esc(t)}</text>`;
+  let g=`<svg viewBox="0 0 ${Fw.toFixed(0)} ${Fh.toFixed(0)}">`;
+  if(o.pb) D.pb.forEach(x=>{ g+=pl(x.b.pts,`stroke="#fff" stroke-width="${(6*u).toFixed(1)}" opacity=".8"`)+pl(x.b.pts,`stroke="#C55A11" stroke-width="${(3.2*u).toFixed(1)}" stroke-dasharray="${(9*u).toFixed(1)} ${(6*u).toFixed(1)}"`);
+    const m=x.b.pts[Math.floor(x.b.pts.length/2)], [mx,my]=P(m[0],m[1]); g+=txt(+mx+6*u,+my,x.b.id,'#C55A11',13); });
+  g+=pl(D.q.p,`stroke="#fff" stroke-width="${(8*u).toFixed(1)}" opacity=".85"`)+pl(D.q.p,`stroke="#b3171d" stroke-width="${(4*u).toFixed(1)}"`);
+  // marques: les que cauen gairebé al mateix lloc (p. ex. inici i final) s'ajunten en una sola etiqueta
+  const MK=[]; (o.dest?Object.entries(o.dest).map(([k,l])=>[D.q.wp.find(x=>x.k===k),l]).filter(x=>x[0]):D.q.wp.map(w=>[w,w.k])).forEach(([w,l])=>{
+    const p=D.q.p[w.i], [x,y]=P(p[0],p[1]), m=MK.find(m=>Math.hypot(m.x-x,m.y-y)<26*u); if(m) m.l.push(l); else MK.push({x:+x,y:+y,l:[l]}); });
+  const gran=!!o.dest;
+  MK.forEach(m=>{ const t=m.l.join(' / '), dr=m.x>Fw*0.62; g+=`<circle cx="${m.x}" cy="${m.y}" r="${((gran?7:5)*u).toFixed(1)}" fill="#fff" stroke="#222" stroke-width="${(2.2*u).toFixed(1)}"/>`+
+    txt(m.x+(dr?-9:9)*u,m.y-7*u,t,'#222',gran?13.5:11,dr?'end':'start'); });
+  const lat=(la0+la1)/2, mpp=156543.03*Math.cos(lat*Math.PI/180)/2**z, nice=[250,500,1000,2000,5000].find(v=>v/mpp>=Fw*0.14)||5000, bl=nice/mpp, bx=Fw-24*u-bl, by=Fh-22*u;
+  g+=`<rect x="${(bx-8*u).toFixed(1)}" y="${(by-24*u).toFixed(1)}" width="${(bl+16*u).toFixed(1)}" height="${(34*u).toFixed(1)}" fill="#fff" opacity=".85" rx="${(4*u).toFixed(1)}"/><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bl/2).toFixed(1)}" height="${(5*u).toFixed(1)}" fill="#222"/><rect x="${(bx+bl/2).toFixed(1)}" y="${by.toFixed(1)}" width="${(bl/2).toFixed(1)}" height="${(5*u).toFixed(1)}" fill="#fff" stroke="#222" stroke-width="${u.toFixed(1)}"/>`+
+    `<text x="${(bx+bl/2).toFixed(1)}" y="${(by-7*u).toFixed(1)}" font-size="${(11*u).toFixed(1)}" font-family="Arial" text-anchor="middle">${nice>=1000?nice/1000+' km':nice+' m'}</text>`;
+  g+=`<g transform="translate(${(26*u).toFixed(1)},${(30*u).toFixed(1)})"><circle r="${(17*u).toFixed(1)}" fill="#fff" opacity=".85"/><path d="M0,${(-13*u).toFixed(1)} L${(6*u).toFixed(1)},${(7*u).toFixed(1)} L0,${(3*u).toFixed(1)} L${(-6*u).toFixed(1)},${(7*u).toFixed(1)} Z" fill="#222"/><text y="${(-19*u).toFixed(1)}" font-size="${(11*u).toFixed(1)}" font-family="Arial" font-weight="700" text-anchor="middle">N</text></g>`;
+  h+=g+'</svg></div>';
+  return h+`<p class="nota">${L.attr}. Escala gràfica a baix a la dreta.${o.pb?' Track en vermell, plans B en taronja discontinu.':''}</p>`; }
+
 // ---------- meteo per punt (si s'ha consultat a la pestanya Meteo) ----------
-function taulaMeteo(D,curt){ if(typeof MPAS==='undefined'||!MPAS) return '<p class="nota">Previsió per punts no consultada: obre la pestanya Meteo de l\'app amb cobertura i torna a generar la fitxa.</p>';
+function taulaMeteo(D,dest){ if(typeof MPAS==='undefined'||!MPAS) return '<p class="nota">Previsió per punts no consultada: obre la pestanya Meteo de l\'app amb cobertura i torna a generar la fitxa.</p>';
   let n=0, h=`<table class="t"><thead><tr><th>Punt</th><th>Hora</th><th>Cel</th><th>T (sens.)</th><th>Vent / ratxa km/h</th><th>Pluja</th></tr></thead><tbody>`;
-  D.rows.forEach(r=>{ if(curt&&r.j%2&&r.j!==D.rows.length-1) return; const m=metPunt(D.dk,r.w.k,+r.t); if(!m) return; n++;
-    const dir=ventDir(m.wd); h+=`<tr><td>${esc(r.w.k)} ${esc(nomP(r.w))}</td><td>${rel(r.t)}</td><td>${WMO[m.code]||''}${m.sn?' ❄':''}</td><td>${tC(m.t)} (${tC(m.at)}) °C</td><td>${dir?dir.c+' ':''}${Math.round(m.ws)} / ${Math.round(m.wg)}</td><td>${m.pp??0} %${m.pr>=0.1?' · '+m.pr.toFixed(1)+' mm':''}</td></tr>`; });
+  D.rows.forEach(r=>{ if(dest&&dest[r.w.k]==null) return; const m=metPunt(D.dk,r.w.k,+r.t); if(!m) return; n++;
+    const dir=ventDir(m.wd); h+=`<tr><td>${esc(dest?dest[r.w.k]:r.w.k+' '+nomP(r.w))}</td><td>${rel(r.t)}</td><td>${WMO[m.code]||''}${m.sn?' ❄':''}</td><td>${tC(m.t)} (${tC(m.at)}) °C</td><td>${dir?dir.c+' ':''}${Math.round(m.ws)} / ${Math.round(m.wg)}</td><td>${m.pp??0} %${m.pr>=0.1?' · '+m.pr.toFixed(1)+' mm':''}</td></tr>`; });
   if(!n) return '<p class="nota">Encara massa lluny per a la previsió per hores (arriba a uns 15 dies): torna a generar la fitxa uns dies abans.</p>';
   return h+`</tbody></table><p class="nota">Previsió Open-Meteo a la coordenada i l'alçada de cada punt, per a l'hora de pas prevista · consultada el ${new Date(MPAS.ts).toLocaleString('ca-ES',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}.</p>`; }
 
@@ -95,39 +133,42 @@ table.t{width:100%;border-collapse:collapse;font-size:9pt;margin:4px 0}table.t t
 .nota{font-size:8.5pt;color:#555}.caixa{border:1.5px solid #7a1f1f;border-radius:8px;padding:8px 10px;margin:8px 0}.alerta{background:#fbeee6;border-color:#C55A11}
 svg{width:100%;height:auto;display:block;margin:4px 0}.wpt{font:9px sans-serif;fill:#222}.pbt{font:bold 10px sans-serif;fill:#C55A11}.nord{font:bold 12px sans-serif}
 .bt{position:fixed;right:12px;top:12px;background:#7a1f1f;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:700}
-.salt{break-before:page}.tel td:nth-child(2){white-space:nowrap;font-weight:700}@media print{.bt{display:none}body{padding:0}h2,h3{break-after:avoid}table,svg,.caixa{break-inside:avoid}}`;
+.topo{position:relative;overflow:hidden;border:1px solid #888;border-radius:6px;margin:6px 0 2px;background:#eee}.topo img{position:absolute;display:block;max-width:none}.topo svg{position:absolute;left:0;top:0;width:100%;height:100%;margin:0}
+.dest{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.dest span{background:#f4efe3;border-radius:6px;padding:4px 8px;font-size:9.5pt}.salt{break-before:page}.tel td:nth-child(2){white-space:nowrap;font-weight:700}@media print{.bt{display:none}body{padding:0}h2,h3{break-after:avoid}table,svg,.caixa,.topo{break-inside:avoid}}`;
 const doc=(t,cos)=>`<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><style>${CSS}</style></head><body><button class="bt" onclick="print()">Imprimir / PDF</button>${cos}</body></html>`;
 
-function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.nivell||nivellAuto(D), d0=D[0], ini=d0.q.p[0];
+const destDe=(o,x)=>((o.dest||destDefecte())[x.dk])||{};
+async function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.nivell||nivellAuto(D), d0=D[0], ini=d0.q.p[0];
   const maps=`https://www.google.com/maps?q=${ini[0].toFixed(5)},${ini[1].toFixed(5)}`;
   let h=`<div class="cap"><div><div class="em">${esc(o.empresa)}</div><h1>${esc(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><b>${esc(String(o.preu).replace('.',','))} € / persona</b><br><small>${o.iva?'IVA inclòs':'+ IVA ('+o.ivaPct+' %)'}</small></div></div>`;
   h+=`<div class="kv"><div><span>Trobada</span><b>${esc(o.htrobada||'—')}</b></div><div><span>Sortida a peu</span><b>${esc(d0.d.sortida||'09:00')}</b></div><div><span>Arribada prevista</span><b>${rel(D[D.length-1].arr)}</b></div><div><span>Grup</span><b>fins a ${o.persones} pers.</b></div>
     <div><span>Distància</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>Desnivell</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))} m</b></div><div><span>Temps de marxa</span><b>${hm0(D.reduce((a,x)=>a+x.h,0))}</b></div><div><span>Nivell</span><b>${esc(niv)}</b></div></div>`;
   h+=`<div class="caixa"><b>Punt de trobada:</b> ${esc(o.trobada||'per confirmar')}${o.htrobada?' · a les '+esc(o.htrobada):''} · <a href="${maps}">inici de la ruta al mapa</a> (${ini[0].toFixed(5)}, ${ini[1].toFixed(5)})</div>`;
-  D.forEach(x=>{ h+=`<h2>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${esc(x.d.titol)}</h2><p><b>${dataLlarga(x.data)}</b> · ${f1(x.km)} km · +${Math.round(x.up)} / −${Math.round(x.dn)} m · ${hm0(x.h)} de marxa${x.hp?' + '+hm0(x.hp)+' de parades':''} · punt més alt ${Math.round(x.zmax)} m${x.sol?` · posta de sol ${x.sol.posta}`:''}</p>`;
-    h+=`<div class="dues"><div>${svgMapa(x,false)}</div><div>${svgPerfil(x)}<table class="t"><thead><tr><th>Punt</th><th>Alt.</th><th>km</th><th>Hora prevista</th></tr></thead><tbody>${x.rows.map(r=>`<tr><td>${esc(r.w.k)} · ${esc(nomP(r.w))}</td><td>${Math.round(r.alt)} m</td><td>${f1(r.km)}</td><td>${rel(r.t)}</td></tr>`).join('')}</tbody></table></div></div>`; });
+  for(const x of D){ h+=`<h2>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${esc(x.d.titol)}</h2><p><b>${dataLlarga(x.data)}</b> · ${f1(x.km)} km · +${Math.round(x.up)} / −${Math.round(x.dn)} m · ${hm0(x.h)} de marxa${x.hp?' + '+hm0(x.hp)+' de parades':''} · punt més alt ${Math.round(x.zmax)} m${x.sol?` · posta de sol ${x.sol.posta}`:''}</p>`;
+    const ds=destDe(o,x); h+=await mapaTopo(x,{dest:ds});
+    h+=`<div class="dest">${x.rows.filter(r=>ds[r.w.k]!=null).map(r=>`<span><b>${esc(ds[r.w.k])}</b> · ${Math.round(r.alt)} m · ≈ ${rel(r.t)}</span>`).join('')}</div>${svgPerfil(x,ds)}`; }
   h+=`<div class="dues"><div><h2>Inclou</h2>${llista(o.inclou)}</div><div><h2>No inclou</h2>${llista(o.noinclou)}</div></div>`;
   h+=`<div class="dues"><div><h2>Material personal</h2>${llista(o.material)}</div><div><h2>Menjar i aigua</h2>${llista(o.menjar)}<h2>Meteo</h2><p>Revisarem la previsió la setmana abans, tres dies abans i el mateix matí. Si el temps no acompanya, farem un pla alternatiu.</p></div></div>`;
-  h+=`<h2>Previsió meteorològica als punts de pas</h2>${D.map(x=>(D.length>1?`<h3>Dia ${x.idx+1}</h3>`:'')+taulaMeteo(x,true)).join('')}`;
+  h+=`<h2>Previsió meteorològica als punts de pas</h2>${D.map(x=>(D.length>1?`<h3>Dia ${x.idx+1}</h3>`:'')+taulaMeteo(x,destDe(o,x))).join('')}`;
   if(o.c1||o.c2) h+=`<h2>Pla alternatiu</h2>${o.c1?`<div class="caixa"><b>Pla C1</b>${par(o.c1)}</div>`:''}${o.c2?`<div class="caixa"><b>Pla C2</b>${par(o.c2)}</div>`:''}`;
   h+=`<h2>Preu i condicions</h2><p><b>${eur(p.pp)} per persona${o.iva?', IVA inclòs':''}</b> (${o.persones} persones: ${eur(p.tot)} en total).</p>${llista(o.condicions)}`;
   h+=`<div class="caixa alerta"><b>Emergències: 112</b> · Guia: ${esc(o.guia||'—')}${o.gtel?' · '+esc(o.gtel):''} · ${esc(o.empresa)}</div>`;
   return doc('Fitxa client · '+RUTA.nom,h); }
 
-function fitxaGuia(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.nivell||nivellAuto(D);
+async function fitxaGuia(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.nivell||nivellAuto(D);
   let ext={}; try{ ext=JSON.parse(localStorage.getItem('petjada-rutes-ext')||'{}'); }catch(e){}
   let h=`<div class="cap"><div><div class="em">${esc(o.empresa)} · fitxa tècnica del guia</div><h1>${esc(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><small>Guia</small><br><b>${esc(o.guia||'—')}</b><br><small>${esc(o.titulacio)}${o.gtel?' · '+esc(o.gtel):''}</small></div></div>`;
   h+=`<div class="kv"><div><span>Grup</span><b>${o.persones} pers.</b></div><div><span>Preu / persona</span><b>${eur(p.pp)}</b></div><div><span>Total grup</span><b>${eur(p.tot)}</b></div><div><span>Base + IVA ${o.ivaPct} %</span><b>${eur(p.base)} + ${eur(p.iv)}</b></div>
     <div><span>Trobada</span><b>${esc(o.htrobada||'—')}</b></div><div><span>Nivell</span><b>${esc(niv)}</b></div><div><span>Total</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>Desnivell</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))}</b></div></div>`;
   h+=`<p class="nota">Temps: MIDE (3,5 km/h en pla, 300 m/h de pujada, 400 m/h de baixada, el màxim dels dos) × 1,2 per al grup. Desnivells amb filtre de 5 m. Hora límit: hora prevista + marge (1 h 30, o menys si no s'arribaria a l'hora objectiu). Punt de trobada: ${esc(o.trobada||'per confirmar')}.</p>`;
-  D.forEach((x,i)=>{ h+=`<h2${i?' class="salt"':''}>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${esc(x.d.titol)}</h2>
+  for(const [i,x] of D.entries()){ h+=`<h2${i?' class="salt"':''}>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${esc(x.d.titol)}</h2>
     <p><b>${dataLlarga(x.data)}</b> · sortida ${esc(x.d.sortida||'09:00')} · hora objectiu d'arribada ${esc(x.obj)} · arribada prevista ${rel(x.arr)}${x.sol?` · sol: surt ${x.sol.surt}, es pon ${x.sol.posta}`:''}</p>
     <table class="t"><thead><tr><th>Punt</th><th>Alt.</th><th>km<br>acum.</th><th>D+</th><th>D−</th><th>Temps<br>acum.</th><th>Prevista</th><th>Límit</th><th>Parada</th></tr></thead><tbody>${x.rows.map(r=>`<tr><td><b>${esc(r.w.k)}</b> ${esc(nomP(r.w))}${r.w.desc?`<br><span class="nota">${esc(r.w.desc)}</span>`:''}</td><td>${Math.round(r.alt)}</td><td>${r.tr?f2(r.tr.km):'–'}<br><span class="nota">${f2(r.km)}</span></td><td>${r.tr?Math.round(r.tr.up):'–'}</td><td>${r.tr?Math.round(r.tr.dn):'–'}</td><td>${r.tr?hm0(r.tr.h):'–'}<br><span class="nota">${hm0(r.acc)}</span></td><td><b>${rel(r.t)}</b></td><td>${r.lim?rel(r.lim):'–'}</td><td>${r.par?r.par+' min':''}</td></tr>`).join('')}
     <tr><td><b>Total</b></td><td>${Math.round(x.zmax)} màx.</td><td><b>${f2(x.km)}</b></td><td><b>${Math.round(x.up)}</b></td><td><b>${Math.round(x.dn)}</b></td><td><b>${hm0(x.h)}</b>${x.hp?'<br><span class="nota">+ '+hm0(x.hp)+' parades</span>':''}</td><td><b>${rel(x.arr)}</b></td><td></td><td></td></tr></tbody></table>
-    <div class="dues"><div>${svgMapa(x,true)}</div><div>${svgPerfil(x)}<p class="nota">Track en granat, plans B en taronja discontinu.</p></div></div>`;
+`; h+=(await mapaTopo(x,{pb:true}))+svgPerfil(x);
     h+=`<h3>Plans B</h3>`+(x.pb.length?`<table class="t"><thead><tr><th>Pla</th><th>Surt de</th><th>km</th><th>D+ / D−</th><th>Temps</th><th>Descripció</th></tr></thead><tbody>${x.pb.map(y=>`<tr><td><b>${esc(y.b.id)}</b></td><td>${esc(y.de.k)} ${esc(nomP(y.de))}</td><td>${f2(y.km)}</td><td>+${Math.round(y.up)} / −${Math.round(y.dn)}</td><td>${hm0(y.h)}</td><td>${esc(y.b.nom||'')}${y.b.desc?'<br><span class="nota">'+esc(y.b.desc)+'</span>':''}${y.b.q&&y.b.q.strava?` <a href="${esc(y.b.q.strava)}">heatmap</a>`:''}</td></tr>`).join('')}</tbody></table><p class="nota">Calculats sobre els camins d'OpenStreetMap: comprova'ls al terreny i amb el heatmap abans de la sortida.</p>`:'<p class="nota">Aquesta ruta no té plans B calculats.</p>');
     h+=`<h3>Meteo als punts de pas</h3>${taulaMeteo(x,false)}`;
-    h+=`<h3>Coordenades dels punts (UTM 31N ETRS89)</h3><table class="t"><thead><tr><th>Punt</th><th>X</th><th>Y</th><th>Alt.</th><th>Lat, lon</th></tr></thead><tbody>${x.rows.map(r=>{ const q=x.q.p[r.w.i], u=utm(q[0],q[1]); return `<tr><td>${esc(r.w.k)} ${esc(nomP(r.w))}</td><td>${Math.round(u[0])}</td><td>${Math.round(u[1])}</td><td>${Math.round(q[2])}</td><td>${q[0].toFixed(5)}, ${q[1].toFixed(5)}</td></tr>`; }).join('')}</tbody></table>`; });
+    h+=`<h3>Coordenades dels punts (UTM 31N ETRS89)</h3><table class="t"><thead><tr><th>Punt</th><th>X</th><th>Y</th><th>Alt.</th><th>Lat, lon</th></tr></thead><tbody>${x.rows.map(r=>{ const q=x.q.p[r.w.i], u=utm(q[0],q[1]); return `<tr><td>${esc(r.w.k)} ${esc(nomP(r.w))}</td><td>${Math.round(u[0])}</td><td>${Math.round(u[1])}</td><td>${Math.round(q[2])}</td><td>${q[0].toFixed(5)}, ${q[1].toFixed(5)}</td></tr>`; }).join('')}</tbody></table>`; }
   h+=`<h2 class="salt">Plans alternatius (pla C)</h2>${o.c1?`<div class="caixa"><b>Pla C1</b>${par(o.c1)}</div>`:'<p class="nota">Pla C1 sense omplir.</p>'}${o.c2?`<div class="caixa"><b>Pla C2</b>${par(o.c2)}</div>`:''}`;
   const T=(RUTA.tels||[]);
   h+=`<h2>Telèfons</h2><table class="t tel"><tbody><tr><td><b>Emergències</b></td><td><b>112</b></td><td>Bombers (GRAE), SEM, Mossos</td></tr>${o.gtel?`<tr><td>Guia · ${esc(o.guia)}</td><td>${esc(o.gtel)}</td><td></td></tr>`:''}${ext.tel?`<tr><td>Contacte extern · ${esc(ext.nom||'')}</td><td>${esc(ext.tel)}</td><td>sap la ruta i l'hora de tornada</td></tr>`:''}${T.map(t=>`<tr><td>${esc(t.nom)}</td><td>${esc(t.tel)}</td><td>${esc(t.nota||'')}</td></tr>`).join('')}</tbody></table>${RUTA.acces?`<p class="nota">${esc(typeof RUTA.acces==='string'?RUTA.acces:JSON.stringify(RUTA.acces))}</p>`:''}`;
@@ -138,16 +179,18 @@ function fitxaGuia(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.nivell
   return doc('Fitxa tècnica · '+RUTA.nom,h); }
 
 const hm0=h=>{ const t=Math.round(h*60); return Math.floor(t/60)+' h '+String(t%60).padStart(2,'0'); };
-function obre(html,nom){ const u=URL.createObjectURL(new Blob([html],{type:'text/html'})); const w=window.open(u,'_blank');
-  if(!w){ const a=document.createElement('a'); a.href=u; a.download=nom; document.body.appendChild(a); a.click(); a.remove(); $('fx-log').textContent='S\'ha descarregat '+nom+': obre-la i toca «Imprimir / PDF».'; } }
+async function obre(fer,nom){ const w=window.open('','_blank'); if(w) try{ w.document.write('<p style="font:16px sans-serif;padding:20px">Preparant la fitxa i el mapa…</p>'); }catch(e){}
+  const html=await fer(); const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  if(w){ try{ w.location.href=u; }catch(e){ w.document.open(); w.document.write(html); w.document.close(); } $('fx-log').textContent=''; return; }
+  { const a=document.createElement('a'); a.href=u; a.download=nom; document.body.appendChild(a); a.click(); a.remove(); $('fx-log').textContent='S\'ha descarregat '+nom+': obre-la i toca «Imprimir / PDF».'; } }
 const nomF=t=>slugRuta(RUTA.nom)+'_'+t+'.html';
-$('fx-cli').onclick=()=>{ desaF(); try{ obre(fitxaClient(),nomF('fitxa-client')); }catch(e){ $('fx-log').textContent='Error: '+e.message; } };
-$('fx-gui').onclick=()=>{ desaF(); try{ obre(fitxaGuia(),nomF('fitxa-guia')); }catch(e){ $('fx-log').textContent='Error: '+e.message; } };
+$('fx-cli').onclick=()=>{ desaF(); $('fx-log').textContent='Preparant la fitxa i el mapa…'; obre(fitxaClient,nomF('fitxa-client')).catch(e=>$('fx-log').textContent='Error: '+e.message); };
+$('fx-gui').onclick=()=>{ desaF(); $('fx-log').textContent='Preparant la fitxa i el mapa…'; obre(fitxaGuia,nomF('fitxa-guia')).catch(e=>$('fx-log').textContent='Error: '+e.message); };
 $('fx-puja').onclick=async()=>{ desaF(); const b=$('fx-puja'), lg=m=>$('fx-log').textContent=m; b.disabled=true;
   try{ RUTA.repo=RUTA.repo||slugRuta(RUTA.nom); const base=carpetaRuta(RUTA);
     if(!(carregaRutaG(RUTA.id)||{}).pujada){ await pujaRuta(RUTA.id,lg); } RUTA.pujada=(carregaRutaG(RUTA.id)||{}).pujada;
-    lg('Pujant la fitxa del client…'); await ghPut(base+'fitxa-client.html',fitxaClient(),'Fitxa del client: '+RUTA.nom);
-    lg('Pujant la fitxa tècnica…'); await ghPut(base+'fitxa-guia.html',fitxaGuia(),'Fitxa tècnica del guia: '+RUTA.nom);
+    lg('Pujant la fitxa del client…'); await ghPut(base+'fitxa-client.html',await fitxaClient(),'Fitxa del client: '+RUTA.nom);
+    lg('Pujant la fitxa tècnica…'); await ghPut(base+'fitxa-guia.html',await fitxaGuia(),'Fitxa tècnica del guia: '+RUTA.nom);
     await ghPut(base+'fitxa.json',JSON.stringify(llegeixF(),null,1)+'\n','Dades de les fitxes: '+RUTA.nom);
     lg('Fitxes pujades a '+base); }
   catch(e){ lg('No s\'ha pogut pujar: '+e.message); }
