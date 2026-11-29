@@ -362,6 +362,7 @@ FULL = [
 ("Automàtica: la millor foto de la zona.","Automática: la mejor foto de la zona.","Automatic: the best photo of the area.","Automatique : la meilleure photo de la zone.","Automatica: la foto migliore della zona."),
 ("Sense imatge.","Sin imagen.","No image.","Sans image.","Senza immagine."),
 ("Buscant fotos…","Buscando fotos…","Searching photos…","Recherche de photos…","Ricerca foto…"),
+("Nom de la ruta canviat.","Nombre de la ruta cambiado.","Route name changed.","Nom de l'itinéraire modifié.","Nome del percorso cambiato."),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

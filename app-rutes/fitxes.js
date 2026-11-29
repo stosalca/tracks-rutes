@@ -18,6 +18,7 @@ const arees=[['inclou','Inclou'],['noinclou','No inclou'],['material','Material 
 
 const sec=document.createElement('section'); sec.className='card'; sec.id='fitxes';
 sec.innerHTML=`<h2>Fitxes de la ruta activa <b data-noi18n>${esc(RUTA.nom)}</b></h2>
+<label class="camp">Nom de la ruta<input id="fx-nomruta" data-noi18n></label>
 <p class="nota">Omple les dades i genera la fitxa del client i la fitxa tècnica del guia. S'obren a punt per imprimir o desar en PDF (Imprimir → Desar com a PDF). La resta (trams, hores, plans B, meteo, telèfons) surt de la ruta.</p>
 ${camps.map(([k,l,t])=>`<label class="camp">${l}<input id="fx-${k}" ${t?`type="${t}"`:''} ${t==='number'?'min="0" step="any"':''}></label>`).join('')}
 <div class="camp" style="margin:8px 0 4px">Imatge de capçalera de la fitxa del client <span class="nota">(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)</span></div>
@@ -51,6 +52,10 @@ const eur=x=>x.toLocaleString('ca-ES',{minimumFractionDigits:2,maximumFractionDi
 function preus(o){ const tot=o.preu*o.persones, b=o.iva?tot/(1+o.ivaPct/100):tot, iv=o.iva?tot-b:tot*o.ivaPct/100;
   return {tot:o.iva?tot:tot+iv,base:b,iv,pp:o.iva?o.preu:o.preu*(1+o.ivaPct/100)}; }
 function total(){ const o=llegeixF(), p=preus(o); $('fx-total').textContent=`Total grup (${o.persones} pers.): ${eur(p.tot)} · base ${eur(p.base)} + IVA ${eur(p.iv)}`; }
+$('fx-nomruta').value=RUTA.nom;
+$('fx-nomruta').addEventListener('change',e=>{ e.stopPropagation(); const n=$('fx-nomruta').value.trim(); if(!n){ $('fx-nomruta').value=RUTA.nom; return; }
+  try{ const r=carregaRutaG(RUTA.id); if(r){ r.repo=r.repo||slugRuta(r.nom); r.nom=n; if(r.publicada) r.nomLocal=n; desaRutaG(r); RUTA.repo=r.repo; } }catch(err){}
+  RUTA.nom=n; $('nom-ruta').textContent=n; document.title='Petjada · '+n; sec.querySelector('h2 b').textContent=n; $('fx-log').textContent='Nom de la ruta canviat.'; });
 sec.addEventListener('change',desaF); sec.addEventListener('input',total);
 omple();
 

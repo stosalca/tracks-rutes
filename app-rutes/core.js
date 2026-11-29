@@ -552,6 +552,7 @@ async function sincronitzaPublicades(){
     if(loc&&loc.actualitzat===e.actualitzat) continue;
     try{ const r=await (await fetchT('rutes/'+e.fitxer+'?v='+encodeURIComponent(e.actualitzat),30000,{cache:'no-store'})).json();
       r.publicada=true; r.actualitzat=e.actualitzat;
+      if(loc&&loc.nomLocal){ r.nom=loc.nomLocal; r.nomLocal=loc.nomLocal; } if(loc&&loc.repo) r.repo=loc.repo; if(loc&&loc.fitxa) r.fitxa=loc.fitxa;
       if(loc&&loc.horesLocals) r.dies.forEach((d,i)=>{ const l=loc.dies[i]; if(l){ d.data=l.data; d.sortida=l.sortida; d.objectiu=l.objectiu; } });
       desaRuta(r); n++; }catch(err){}
   }
