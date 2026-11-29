@@ -6,11 +6,13 @@ const F0={empresa:'Petjada',guia:(window.CONF&&CONF.guiaNom)||'',gtel:(window.CO
   trobada:'',htrobada:'',nivell:'',
   inclou:'Guia de muntanya titulat durant tota l\'activitat\nAssegurança d\'accidents i de responsabilitat civil\nPlanificació de la ruta, plans alternatius i seguiment de la meteo\nFarmaciola i material de seguretat del grup',
   noinclou:'Transport fins al punt de trobada\nMenjar i beguda\nQualsevol servei no indicat a «Inclou»',
-  material:'Botes de muntanya o calçat de trekking amb bona sola\nMotxilla de 20–30 l\nRoba per capes: samarreta tècnica, folre polar i jaqueta impermeable i tallavent\nGorra o barret, guants i buff (segons la meteo)\nUlleres de sol i crema solar\nBastons (recomanats)\nFrontal amb piles\nDocumentació, targeta sanitària i mòbil carregat',
+  material:'Botes de muntanya o calçat de trekking amb bona sola\nMotxilla de 20–30 l\nRoba per capes: samarreta tècnica, folre polar i jaqueta impermeable i tallavent\nGorra o barret, guants i buff (segons la meteo)\nUlleres de sol i crema solar\nBastons (recomanats)\nDocumentació, targeta sanitària i mòbil carregat',
   menjar:'Mínim 1,5 l d\'aigua per persona\nEsmorzar i dinar de motxilla\nAlguna cosa energètica per picar (fruits secs, barretes, fruita)',
   condicions:'L\'activitat es pot modificar o anul·lar per meteorologia o per seguretat del grup; el guia decideix els canvis d\'itinerari.\nSi l\'anul·lem nosaltres, retornem l\'import íntegre o canviem de data.\nCal avisar de qualsevol problema de salut, al·lèrgia o lesió abans de la sortida.',
   c1:'',c2:'',notes:'',grup:'Farmaciola · manta tèrmica · frontal de recanvi · bateria externa · mapa i brúixola · xiulet · corda auxiliar curta'};
-const fx=()=>Object.assign({},F0,RUTA.fitxa||{});
+// el frontal només a les sortides de més d'un dia
+if(DIES.length>1) F0.material+='\nFrontal amb piles';
+const fx=()=>{ const o=Object.assign({},F0,RUTA.fitxa||{}); if(DIES.length<2) o.material=String(o.material||'').split('\n').filter(l=>!/^\s*frontal amb piles\s*$/i.test(l)).join('\n'); return o; };
 const camps=[['empresa','Empresa'],['guia','Guia'],['gtel','Telèfon del guia'],['titulacio','Titulació'],['persones','Persones','number'],['preu','Preu per persona (€)','number'],
   ['trobada','Punt de trobada'],['htrobada','Hora de trobada','time'],['nivell','Nivell (buit = automàtic)']];
 const arees=[['inclou','Inclou'],['noinclou','No inclou'],['material','Material personal'],['menjar','Menjar i aigua'],['condicions','Condicions i cancel·lació'],
@@ -251,7 +253,7 @@ $('fx-puja').onclick=async()=>{ desaF(); const b=$('fx-puja'), lg=m=>$('fx-log')
     lg('Pujant la fitxa tècnica…'); await ghPut(base+'fitxa-guia.html',await fitxaGuia(),'Fitxa tècnica del guia: '+RUTA.nom);
     await ghPut(base+'fitxa.json',JSON.stringify(llegeixF(),null,1)+'\n','Dades de les fitxes: '+RUTA.nom);
     lg('Fitxes pujades a '+base); }
-  catch(e){ lg('No s\'ha pogut pujar: '+e.message); }
+  catch(e){ errPujada($('fx-log'),e); }
   b.disabled=false; };
 window.__fitxes={fitxaClient,fitxaGuia,dadesDia};
 })();

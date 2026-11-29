@@ -363,6 +363,7 @@ FULL = [
 ("Sense imatge.","Sin imagen.","No image.","Sans image.","Senza immagine."),
 ("Buscant fotos…","Buscando fotos…","Searching photos…","Recherche de photos…","Ricerca foto…"),
 ("Nom de la ruta canviat.","Nombre de la ruta cambiado.","Route name changed.","Nom de l'itinéraire modifié.","Nome del percorso cambiato."),
+("Configurar el token de GitHub","Configurar el token de GitHub","Set up the GitHub token","Configurer le jeton GitHub","Configura il token di GitHub"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

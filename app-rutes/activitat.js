@@ -74,7 +74,7 @@ $('act-puja').onclick=async()=>{ const a=actual(); if(!a) return; const b=$('act
   try{ log('Pujant el recorregut real…'); await ghPut(base+'.gpx',gpx(a),'Activitat feta: '+RUTA.nom+' '+dataDia(a));
     log('Pujant el resum…'); await ghPut(base+'.json',JSON.stringify(resum(a),null,1)+'\n','Activitat feta: '+RUTA.nom+' '+dataDia(a)+' (resum)');
     a.pujada=Date.now(); desa(a); log('Pujada a '+base+'.gpx i .json'+(a.fi?'':' (encara està gravant: torna-la a pujar quan finalitzis)')); }
-  catch(e){ log('No s\'ha pogut pujar: '+e.message+'. Queda desada al mòbil.'); }
+  catch(e){ errPujada($('act-log'),e,'. Queda desada al mòbil.'); }
   b.disabled=false; };
 $('act-esb').onclick=()=>{ const b=$('act-esb');
   if(b.dataset.c){ desa(null); delete b.dataset.c; b.textContent='Esborrar'; pinta(); log('Activitat esborrada del mòbil.'); }

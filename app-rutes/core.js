@@ -565,6 +565,11 @@ const GHK='petjada-github';
 const ghConf=()=>llegeix(GHK,{});
 const slugRuta=s=>String(s||'ruta').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'ruta';
 const b64=t=>{ const b=new TextEncoder().encode(t); let s=''; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); };
+// error de pujada: si falta o falla el token, botó per anar a configurar-lo
+window.errPujada=function(el,e,extra){ el.textContent='No s\'ha pogut pujar: '+e.message+(extra||'');
+  if(/token/i.test(e.message)){ const b=document.createElement('button'); b.className='btn s'; b.style.cssText='display:block;margin-top:6px'; b.textContent='Configurar el token de GitHub';
+    b.onclick=()=>{ const v=document.querySelector('nav.vistes button[data-v="vlib"]'); if(v) v.click(); setTimeout(()=>{ const g=$('g-sec'); if(g) g.scrollIntoView({behavior:'smooth'}); const t=$('g-tok'); if(t) t.focus(); },150); };
+    el.appendChild(b); } };
 function ghHeaders(){ const c=ghConf(); if(!(c.token||'').trim()) throw new Error('falta el token de GitHub (apartat «GitHub», a la pestanya Rutes)'); return {Authorization:'Bearer '+c.token.trim(),Accept:'application/vnd.github+json'}; }
 const ghRepo=()=>(ghConf().repo||'stosalca/tracks-rutes').trim();
 async function ghPut(path,text,msg){
@@ -629,7 +634,7 @@ function pintaLib(){
         if(llegeix(ACT,null)===id) setTimeout(()=>location.reload(),1200); }catch(e){ lg('No s\'ha pogut aplicar: '+e.message); } };
   });
   document.querySelectorAll('[data-puja]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.puja, lg=m=>$('lg-'+id).textContent=m; b.disabled=true;
-    try{ await pujaRuta(id,lg); lg($('lg-'+id).textContent+'\nFet. Ara pots demanar a Claude que la prepari (fitxes, guió, publicar-la).'); }catch(e){ lg('No s\'ha pogut pujar: '+e.message); } b.disabled=false; });
+    try{ await pujaRuta(id,lg); lg($('lg-'+id).textContent+'\nFet. Ara pots demanar a Claude que la prepari (fitxes, guió, publicar-la).'); }catch(e){ errPujada($('lg-'+id),e); } b.disabled=false; });
   document.querySelectorAll('[data-hores]').forEach(b=>b.onclick=()=>{ const id=b.dataset.hores, r=carregaRuta(id), el=$('ed-'+id);
     el.innerHTML=r.dies.map((d,i)=>formDia(d,i,'e'+id)).join('')+`<div class="botons"><button class="btn s" id="sv-${id}">Desar</button></div>`;
     $('sv-'+id).onclick=()=>{ r.dies.forEach((d,i)=>llegeixFormDia(d,i,'e'+id)); r.horesLocals=true; desaRuta(r); el.innerHTML='<p class="nota">Desat.</p>'; if(llegeix(ACT,null)===id) location.reload(); }; });
@@ -644,7 +649,7 @@ function iniciaLib(){
   const dc=()=>{ const tenia=!!(CONF.key||'').trim(); CONF.key=$('c-key').value.trim(); CONF.model=$('c-model').value; CONF.guiaNom=$('c-gnom').value.trim(); CONF.guiaTel=$('c-gtel').value.trim(); escriu(CONFK,CONF); if(tenia!==!!CONF.key) pintaLib(); };
   ['c-key','c-model','c-gnom','c-gtel'].forEach(id=>$(id).onchange=dc);
   { const g=ghConf(); $('g-tok').value=g.token||''; $('g-repo').value=g.repo||'stosalca/tracks-rutes';
-    const dg=()=>{ escriu(GHK,{token:$('g-tok').value.trim(),repo:$('g-repo').value.trim()||'stosalca/tracks-rutes'}); }; ['g-tok','g-repo'].forEach(id=>$(id).onchange=dg);
+    const dg=()=>{ escriu(GHK,{token:$('g-tok').value.trim(),repo:$('g-repo').value.trim()||'stosalca/tracks-rutes'}); }; ['g-tok','g-repo'].forEach(id=>{ $(id).onchange=dg; $(id).oninput=dg; });
     $('g-prova').onclick=async()=>{ dg(); $('g-log').textContent='Comprovant…'; try{ $('g-log').textContent='Correcte: pots pujar a '+await ghProva()+'.'; }catch(e){ $('g-log').textContent='No funciona: '+e.message; } }; }
   $('n-gpx').onchange=async()=>{
     try{ pendents=preparaDies(await Promise.all([...$('n-gpx').files].map(async f=>({name:f.name,text:await f.text()})))); }
