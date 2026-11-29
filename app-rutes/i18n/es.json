@@ -330,7 +330,15 @@
 "Repositori": "Repositorio",
 "Punts destacats al mapa de la fitxa del client": "Puntos destacados en el mapa de la ficha del cliente",
 "(marca'ls i escriu el nom que vols que surti)": "(márcalos y escribe el nombre que quieres que salga)",
-"Preparant la fitxa i el mapa…": "Preparando la ficha y el mapa…"
+"Preparant la fitxa i el mapa…": "Preparando la ficha y el mapa…",
+"Imatge de capçalera de la fitxa del client": "Imagen de cabecera de la ficha del cliente",
+"(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)": "(si no eliges ninguna, la app coge la mejor foto de la zona de Wikimedia Commons)",
+"Buscar fotos de la zona": "Buscar fotos de la zona",
+"Pujar una foto meva": "Subir una foto mía",
+"Sense imatge": "Sin imagen",
+"Automàtica: la millor foto de la zona.": "Automática: la mejor foto de la zona.",
+"Sense imatge.": "Sin imagen.",
+"Buscant fotos…": "Buscando fotos…"
 },
 "glossari": {
 "obaga": "umbría",

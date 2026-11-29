@@ -330,7 +330,15 @@
 "Repositori": "Dépôt",
 "Punts destacats al mapa de la fitxa del client": "Points remarquables sur la carte de la fiche client",
 "(marca'ls i escriu el nom que vols que surti)": "(coche-les et écris le nom à afficher)",
-"Preparant la fitxa i el mapa…": "Préparation de la fiche et de la carte…"
+"Preparant la fitxa i el mapa…": "Préparation de la fiche et de la carte…",
+"Imatge de capçalera de la fitxa del client": "Image d'en-tête de la fiche client",
+"(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)": "(si tu n'en choisis pas, l'app prend la meilleure photo de la zone sur Wikimedia Commons)",
+"Buscar fotos de la zona": "Chercher des photos de la zone",
+"Pujar una foto meva": "Envoyer ma photo",
+"Sense imatge": "Sans image",
+"Automàtica: la millor foto de la zona.": "Automatique : la meilleure photo de la zone.",
+"Sense imatge.": "Sans image.",
+"Buscant fotos…": "Recherche de photos…"
 },
 "glossari": {
 "obaga": "ubac",

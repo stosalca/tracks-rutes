@@ -330,7 +330,15 @@
 "Repositori": "Repository",
 "Punts destacats al mapa de la fitxa del client": "Punti salienti sulla mappa della scheda cliente",
 "(marca'ls i escriu el nom que vols que surti)": "(spuntali e scrivi il nome da mostrare)",
-"Preparant la fitxa i el mapa…": "Preparazione della scheda e della mappa…"
+"Preparant la fitxa i el mapa…": "Preparazione della scheda e della mappa…",
+"Imatge de capçalera de la fitxa del client": "Immagine di intestazione della scheda cliente",
+"(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)": "(se non ne scegli una, l'app prende la foto migliore della zona da Wikimedia Commons)",
+"Buscar fotos de la zona": "Cerca foto della zona",
+"Pujar una foto meva": "Carica una mia foto",
+"Sense imatge": "Senza immagine",
+"Automàtica: la millor foto de la zona.": "Automatica: la foto migliore della zona.",
+"Sense imatge.": "Senza immagine.",
+"Buscant fotos…": "Ricerca foto…"
 },
 "glossari": {
 "obaga": "versante in ombra",

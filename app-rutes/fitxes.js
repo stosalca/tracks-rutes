@@ -20,6 +20,10 @@ const sec=document.createElement('section'); sec.className='card'; sec.id='fitxe
 sec.innerHTML=`<h2>Fitxes de la ruta activa <b data-noi18n>${esc(RUTA.nom)}</b></h2>
 <p class="nota">Omple les dades i genera la fitxa del client i la fitxa tècnica del guia. S'obren a punt per imprimir o desar en PDF (Imprimir → Desar com a PDF). La resta (trams, hores, plans B, meteo, telèfons) surt de la ruta.</p>
 ${camps.map(([k,l,t])=>`<label class="camp">${l}<input id="fx-${k}" ${t?`type="${t}"`:''} ${t==='number'?'min="0" step="any"':''}></label>`).join('')}
+<div class="camp" style="margin:8px 0 4px">Imatge de capçalera de la fitxa del client <span class="nota">(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)</span></div>
+<div id="fx-img-sel" class="nota"></div>
+<div class="botons"><button class="btn s" id="fx-img-bus">Buscar fotos de la zona</button><label class="btn s" style="text-align:center;cursor:pointer">Pujar una foto meva<input type="file" id="fx-img-up" accept="image/*" hidden></label><button class="btn s" id="fx-img-x">Sense imatge</button></div>
+<div id="fx-img-ll" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0"></div>
 <div id="fx-dest"></div>
 <label class="chk"><input type="checkbox" id="fx-iva"> IVA inclòs al preu</label>
 <label class="camp">IVA (%)<input id="fx-ivaPct" type="number" min="0" step="any"></label>
@@ -49,6 +53,35 @@ function preus(o){ const tot=o.preu*o.persones, b=o.iva?tot/(1+o.ivaPct/100):tot
 function total(){ const o=llegeixF(), p=preus(o); $('fx-total').textContent=`Total grup (${o.persones} pers.): ${eur(p.tot)} · base ${eur(p.base)} + IVA ${eur(p.iv)}`; }
 sec.addEventListener('change',desaF); sec.addEventListener('input',total);
 omple();
+
+// ---------- imatge de capçalera: fotos lliures de Wikimedia Commons a prop de la ruta, o una foto pròpia ----------
+const imgActual=()=>(RUTA.fitxa||{}).img; // {src (dataURL o URL), credit, titol} · {cap:true} = sense imatge
+function desaImg(v){ RUTA.fitxa=Object.assign(llegeixF(),{img:v}); try{ const r=carregaRutaG(RUTA.id); if(r){ r.fitxa=RUTA.fitxa; desaRutaG(r); } }catch(e){ $('fx-log').textContent='No hi cap al mòbil: tria una foto més petita.'; } pintaImgSel(); }
+function pintaImgSel(){ const v=imgActual(); $('fx-img-sel').innerHTML=!v?'Automàtica: la millor foto de la zona.':v.cap?'Sense imatge.':`<img src="${esc(v.thumb||v.src)}" style="width:100%;max-height:120px;object-fit:cover;border-radius:8px"><br>${esc(v.credit||'')}`; }
+const netHTML=t=>{ const d=document.createElement('div'); d.innerHTML=t||''; return d.textContent.replace(/\s+/g,' ').trim(); };
+async function fotosZona(){ const q=RUTES[DIES[0]], p=q.pts, P=[p[0],p[Math.floor(p.length/2)]]; let hi=p[0]; p.forEach(x=>{ if(x[2]>hi[2]) hi=x; }); P.push(hi);
+  const vist=new Map();
+  for(const c of P){ const u=`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggsradius=10000&ggslimit=40&ggscoord=${c[0].toFixed(5)}%7C${c[1].toFixed(5)}&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=1600`;
+    try{ const j=await (await fetchT(u,20000)).json(); Object.values((j.query||{}).pages||{}).forEach(pg=>{ const ii=(pg.imageinfo||[])[0]; if(!ii||vist.has(pg.title)) return;
+      if(!/jpe?g/i.test(ii.mime)||ii.width<1200||ii.width<ii.height*1.25) return;
+      if(/map|mapa|plànol|logo|escut|senyal|cartell|plaque|placa|interior|retaule|detall|detail/i.test(pg.title)) return;
+      const m=ii.extmetadata||{}, art=netHTML((m.Artist||{}).value), lic=netHTML((m.LicenseShortName||{}).value);
+      vist.set(pg.title,{titol:pg.title.replace(/^File:|\.[a-z]+$/gi,''),src:ii.thumburl||ii.url,thumb:ii.thumburl||ii.url,w:ii.width,h:ii.height,pag:ii.descriptionurl,
+        credit:`Foto: ${art||'autor a Wikimedia Commons'} · ${lic||'llicència lliure'} · Wikimedia Commons`,
+        punts:(ii.width>=2400?2:1)+(/paisat|vista|view|panor|serra|cingle|muntany|roca|cim|vall|bosc|landscape/i.test(pg.title)?2:0)-(/esglési|church|ermita|casa|mas |pont|carrer/i.test(pg.title)?1:0)}); }); }catch(e){} }
+  return [...vist.values()].sort((a,b)=>b.punts-a.punts).slice(0,9); }
+async function aDataURL(u){ try{ const r=await fetchT(u,25000,{mode:'cors'}); if(!r.ok) return u; const b=await r.blob(); return await new Promise(res=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=()=>res(u); f.readAsDataURL(b); }); }catch(e){ return u; } }
+async function imgCapcalera(){ let v=imgActual(); if(v&&v.cap) return null;
+  if(!v){ if(!navigator.onLine) return null; const L=await fotosZona(); if(!L.length) return null; v=L[0]; }
+  return {src:/^data:/.test(v.src)?v.src:await aDataURL(v.src),credit:v.credit||''}; }
+$('fx-img-bus').onclick=async()=>{ const el=$('fx-img-ll'); el.innerHTML='<p class="nota">Buscant fotos…</p>'; const L=await fotosZona();
+  el.innerHTML=L.length?L.map((f,i)=>`<img src="${esc(f.thumb)}" data-i="${i}" title="${esc(f.titol)}" style="width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;cursor:pointer">`).join(''):'<p class="nota">No he trobat fotos apaïsades a prop (cal cobertura). Pots pujar-ne una de teva.</p>';
+  el.querySelectorAll('img').forEach(im=>im.onclick=()=>{ desaImg(L[+im.dataset.i]); el.innerHTML=''; }); };
+$('fx-img-x').onclick=()=>desaImg({cap:true});
+$('fx-img-up').onchange=async()=>{ const f=$('fx-img-up').files[0]; if(!f) return; const im=new Image(); im.src=URL.createObjectURL(f); await im.decode();
+  const k=Math.min(1,1600/im.width), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const src=c.toDataURL('image/jpeg',0.82); desaImg({src,thumb:src,credit:'Foto: '+(llegeixF().empresa||'Petjada'),propia:true}); };
+pintaImgSel();
 
 // ---------- dades de la ruta per dia ----------
 const f1=x=>x.toFixed(1).replace('.',','), f2=x=>x.toFixed(2).replace('.',',');
@@ -90,7 +123,7 @@ async function mapaTopo(D,o){ const L=capaTopo(), tr=[D.q.p].concat(o.pb?D.pb.ma
   let la0=90,la1=-90,lo0=180,lo1=-180; tr.forEach(t=>t.forEach(p=>{ la0=Math.min(la0,p[0]); la1=Math.max(la1,p[0]); lo0=Math.min(lo0,p[1]); lo1=Math.max(lo1,p[1]); }));
   let z=L.zmax, A, B; for(;z>9;z--){ A=wpx(la1,lo0,z); B=wpx(la0,lo1,z); if(B[0]-A[0]<=1400&&B[1]-A[1]<=1500) break; }
   const bw=B[0]-A[0], bh=B[1]-A[1], mg=70; let Fw=Math.max(bw+2*mg,700), Fh=bh+2*mg;
-  if(Fh<0.62*Fw) Fh=0.62*Fw; if(Fh>1.0*Fw) Fw=Fh/1.0;
+  if(Fh<0.62*Fw) Fh=0.62*Fw; const mR=o.maxR||1.0; if(Fh>mR*Fw) Fw=Fh/mR;
   const cx=(A[0]+B[0])/2, cy=(A[1]+B[1])/2, x0=cx-Fw/2, y0=cy-Fh/2, u=Fw/700, P=(la,lo)=>{ const q=wpx(la,lo,z); return [(q[0]-x0).toFixed(1),(q[1]-y0).toFixed(1)]; };
   const T=[]; for(let ty=Math.floor(y0/256); ty<=Math.floor((y0+Fh)/256); ty++) for(let tx=Math.floor(x0/256); tx<=Math.floor((x0+Fw)/256); tx++) T.push({tx,ty,u:L.url.replace('{z}',z).replace('{x}',tx).replace('{y}',ty)});
   const srcs=await Promise.all(T.map(t=>tileSrc(t.u)));
@@ -123,10 +156,30 @@ function taulaMeteo(D,dest){ if(typeof MPAS==='undefined'||!MPAS) return '<p cla
   if(!n) return '<p class="nota">Encara massa lluny per a la previsió per hores (arriba a uns 15 dies): torna a generar la fitxa uns dies abans.</p>';
   return h+`</tbody></table><p class="nota">Previsió Open-Meteo a la coordenada i l'alçada de cada punt, per a l'hora de pas prevista · consultada el ${new Date(MPAS.ts).toLocaleString('ca-ES',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}.</p>`; }
 
+// ---------- meteo del dia per al client (sense punts ni hores): resum de la jornada ----------
+function meteoDia(x){ if(typeof MET==='undefined'||!MET||!MET.pts) return null;
+  const h0=Math.max(0,hora(x.d.sortida||'09:00')-1), h1=Math.min(23,hora(x.obj||'17:00')+1);
+  const A={t:[],at:[],ws:[],wg:[],pp:[],code:[]}; const mm=[];
+  MET.pts.forEach(pt=>{ const H=pt.h; if(!H||!H.time) return; let sum=0, n=0;
+    H.time.forEach((t,i)=>{ if(t.slice(0,10)!==x.data) return; const hh=+t.slice(11,13); if(hh<h0||hh>h1) return; n++;
+      A.t.push(H.temperature_2m[i]); A.at.push(H.apparent_temperature[i]); A.ws.push(H.wind_speed_10m[i]); A.wg.push(H.wind_gusts_10m[i]); A.pp.push(H.precipitation_probability[i]); A.code.push(H.weather_code[i]); sum+=H.precipitation[i]||0; });
+    if(n) mm.push(sum); });
+  if(!A.t.length) return null;
+  const mn=a=>Math.min(...a.filter(v=>v!=null)), mx=a=>Math.max(...a.filter(v=>v!=null));
+  const f={}; A.code.forEach(c=>f[c]=(f[c]||0)+1); const cel=+Object.entries(f).sort((a,b)=>b[1]-a[1])[0][0];
+  return {cel:WMO[cel]||'',tmin:mn(A.t),tmax:mx(A.t),at:mn(A.at),ws:mx(A.ws),wg:mx(A.wg),mm:Math.max(...mm),pp:mx(A.pp),h0,h1}; }
+function meteoClient(D){ const L=D.map(x=>({x,m:meteoDia(x)}));
+  if(!L.some(y=>y.m)) return '<p>Revisarem la previsió la setmana abans, tres dies abans i el mateix matí, i us la farem arribar. Si el temps no acompanya, farem un pla alternatiu.</p>';
+  const z=D.flatMap(x=>[x.zmin,x.zmax]);
+  return `<table class="t"><thead><tr>${D.length>1?'<th>Dia</th>':''}<th>Cel</th><th>Temp. mín / màx</th><th>Sensació mín.</th><th>Vent</th><th>Ratxes</th><th>Pluja</th></tr></thead><tbody>`+
+    L.map(({x,m})=>m?`<tr>${D.length>1?`<td>${new Date(x.data+'T12:00').toLocaleDateString('ca-ES',{weekday:'short',day:'numeric'})}</td>`:''}<td>${esc(m.cel)}</td><td><b>${Math.round(m.tmin)} / ${Math.round(m.tmax)} °C</b></td><td>${Math.round(m.at)} °C</td><td>fins a ${Math.round(m.ws)} km/h</td><td>fins a ${Math.round(m.wg)} km/h</td><td>${m.mm.toFixed(1).replace('.',',')} mm · ${m.pp??0} %</td></tr>`
+      :`<tr>${D.length>1?`<td>${esc(x.data)}</td>`:''}<td colspan="6">encara massa lluny per a la previsió</td></tr>`).join('')+
+    `</tbody></table><p class="nota">Previsió per a la jornada a la zona de la ruta (entre ${Math.round(Math.min(...z))} i ${Math.round(Math.max(...z))} m d'altitud), consultada el ${new Date(MET.ts).toLocaleString('ca-ES',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} (Open-Meteo). La tornarem a revisar abans de sortir: si el temps no acompanya, farem un pla alternatiu.</p>`; }
+
 // ---------- documents ----------
 const CSS=`@page{size:A4;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:10.5pt/1.4 "Segoe UI",Roboto,Arial,sans-serif;color:#222;margin:0;padding:12px;max-width:820px;margin:auto}
 h1{font-size:20pt;margin:0;color:#fff}h2{font-size:13pt;color:#7a1f1f;border-bottom:2px solid #7a1f1f;margin:16px 0 6px;padding-bottom:2px}h3{font-size:11pt;margin:10px 0 4px}
-.cap{background:#2f3e2c;color:#f3ead7;padding:12px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.cap small{opacity:.85}.cap .em{font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.cap{background:#2f3e2c;color:#f3ead7;padding:12px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.cap small{opacity:.85}.cap .em{font-weight:800;letter-spacing:.06em;text-transform:uppercase}.cap.foto{min-height:62mm;background-size:cover;background-position:center;padding:16px 18px;text-shadow:0 1px 3px rgba(0,0,0,.6)}.cap.foto h1{font-size:24pt}.cap>div:last-child{white-space:nowrap}
 .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.kv div{background:#f4efe3;border-radius:6px;padding:6px 8px}.kv b{display:block;font-size:12.5pt}.kv span{font-size:8.5pt;color:#555}
 .dues{display:grid;grid-template-columns:1fr 1fr;gap:14px}ul{margin:4px 0;padding-left:18px}li{margin:1px 0}p{margin:3px 0}
 table.t{width:100%;border-collapse:collapse;font-size:9pt;margin:4px 0}table.t th{background:#2f3e2c;color:#fff;font-weight:600;padding:3px 4px;text-align:left}table.t td{border-bottom:1px solid #ddd;padding:3px 4px;vertical-align:top}table.t tr:nth-child(even) td{background:#faf7f0}
@@ -138,18 +191,18 @@ svg{width:100%;height:auto;display:block;margin:4px 0}.wpt{font:9px sans-serif;f
 const doc=(t,cos)=>`<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><style>${CSS}</style></head><body><button class="bt" onclick="print()">Imprimir / PDF</button>${cos}</body></html>`;
 
 const destDe=(o,x)=>((o.dest||destDefecte())[x.dk])||{};
-async function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.nivell||nivellAuto(D), d0=D[0], ini=d0.q.p[0];
+async function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.nivell||nivellAuto(D), d0=D[0], ini=d0.q.p[0], IM=await imgCapcalera();
   const maps=`https://www.google.com/maps?q=${ini[0].toFixed(5)},${ini[1].toFixed(5)}`;
-  let h=`<div class="cap"><div><div class="em">${esc(o.empresa)}</div><h1>${esc(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><b>${esc(String(o.preu).replace('.',','))} € / persona</b><br><small>${o.iva?'IVA inclòs':'+ IVA ('+o.ivaPct+' %)'}</small></div></div>`;
-  h+=`<div class="kv"><div><span>Trobada</span><b>${esc(o.htrobada||'—')}</b></div><div><span>Sortida a peu</span><b>${esc(d0.d.sortida||'09:00')}</b></div><div><span>Arribada prevista</span><b>${rel(D[D.length-1].arr)}</b></div><div><span>Grup</span><b>fins a ${o.persones} pers.</b></div>
+  let h=`<div class="cap${IM?' foto':''}"${IM?` style="background-image:linear-gradient(180deg,rgba(0,0,0,.05) 35%,rgba(20,28,18,.82)),url('${IM.src}')"`:''}><div><div class="em">${esc(o.empresa)}</div><h1>${esc(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><b>${esc(String(o.preu).replace('.',','))} € / persona</b><br><small>${o.iva?'IVA inclòs':'+ IVA ('+o.ivaPct+' %)'}</small></div></div>${IM&&IM.credit?`<p class="nota" style="text-align:right;margin:2px 0 0">${esc(IM.credit)}</p>`:''}`;
+  h+=`<div class="kv"><div><span>Trobada</span><b>${esc(o.htrobada||'—')}</b></div><div><span>Sortida a peu</span><b>${esc(d0.d.sortida||'09:00')}</b></div><div><span>Durada aprox.</span><b>${hm0(D.reduce((a,x)=>a+x.h+x.hp,0))}</b></div><div><span>Grup</span><b>fins a ${o.persones} pers.</b></div>
     <div><span>Distància</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>Desnivell</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))} m</b></div><div><span>Temps de marxa</span><b>${hm0(D.reduce((a,x)=>a+x.h,0))}</b></div><div><span>Nivell</span><b>${esc(niv)}</b></div></div>`;
   h+=`<div class="caixa"><b>Punt de trobada:</b> ${esc(o.trobada||'per confirmar')}${o.htrobada?' · a les '+esc(o.htrobada):''} · <a href="${maps}">inici de la ruta al mapa</a> (${ini[0].toFixed(5)}, ${ini[1].toFixed(5)})</div>`;
   for(const x of D){ h+=`<h2>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${esc(x.d.titol)}</h2><p><b>${dataLlarga(x.data)}</b> · ${f1(x.km)} km · +${Math.round(x.up)} / −${Math.round(x.dn)} m · ${hm0(x.h)} de marxa${x.hp?' + '+hm0(x.hp)+' de parades':''} · punt més alt ${Math.round(x.zmax)} m${x.sol?` · posta de sol ${x.sol.posta}`:''}</p>`;
-    const ds=destDe(o,x); h+=await mapaTopo(x,{dest:ds});
-    h+=`<div class="dest">${x.rows.filter(r=>ds[r.w.k]!=null).map(r=>`<span><b>${esc(ds[r.w.k])}</b> · ${Math.round(r.alt)} m · ≈ ${rel(r.t)}</span>`).join('')}</div>${svgPerfil(x,ds)}`; }
+    const ds=destDe(o,x); h+=await mapaTopo(x,{dest:ds,maxR:IM?0.62:0.8});
+    h+=`<div class="dest">${x.rows.filter(r=>ds[r.w.k]!=null).map(r=>`<span><b>${esc(ds[r.w.k])}</b> · ${Math.round(r.alt)} m</span>`).join('')}</div>${svgPerfil(x,ds)}`; }
   h+=`<div class="dues"><div><h2>Inclou</h2>${llista(o.inclou)}</div><div><h2>No inclou</h2>${llista(o.noinclou)}</div></div>`;
-  h+=`<div class="dues"><div><h2>Material personal</h2>${llista(o.material)}</div><div><h2>Menjar i aigua</h2>${llista(o.menjar)}<h2>Meteo</h2><p>Revisarem la previsió la setmana abans, tres dies abans i el mateix matí. Si el temps no acompanya, farem un pla alternatiu.</p></div></div>`;
-  h+=`<h2>Previsió meteorològica als punts de pas</h2>${D.map(x=>(D.length>1?`<h3>Dia ${x.idx+1}</h3>`:'')+taulaMeteo(x,destDe(o,x))).join('')}`;
+  h+=`<div class="dues"><div><h2>Material personal</h2>${llista(o.material)}</div><div><h2>Menjar i aigua</h2>${llista(o.menjar)}</div></div>`;
+  h+=`<h2>Meteo</h2>${meteoClient(D)}`;
   if(o.c1||o.c2) h+=`<h2>Pla alternatiu</h2>${o.c1?`<div class="caixa"><b>Pla C1</b>${par(o.c1)}</div>`:''}${o.c2?`<div class="caixa"><b>Pla C2</b>${par(o.c2)}</div>`:''}`;
   h+=`<h2>Preu i condicions</h2><p><b>${eur(p.pp)} per persona${o.iva?', IVA inclòs':''}</b> (${o.persones} persones: ${eur(p.tot)} en total).</p>${llista(o.condicions)}`;
   h+=`<div class="caixa alerta"><b>Emergències: 112</b> · Guia: ${esc(o.guia||'—')}${o.gtel?' · '+esc(o.gtel):''} · ${esc(o.empresa)}</div>`;

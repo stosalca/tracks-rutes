@@ -354,6 +354,14 @@ FULL = [
 ("Punts destacats al mapa de la fitxa del client","Puntos destacados en el mapa de la ficha del cliente","Highlighted points on the client sheet map","Points remarquables sur la carte de la fiche client","Punti salienti sulla mappa della scheda cliente"),
 ("(marca'ls i escriu el nom que vols que surti)","(márcalos y escribe el nombre que quieres que salga)","(tick them and write the name to show)","(coche-les et écris le nom à afficher)","(spuntali e scrivi il nome da mostrare)"),
 ("Preparant la fitxa i el mapa…","Preparando la ficha y el mapa…","Preparing the sheet and map…","Préparation de la fiche et de la carte…","Preparazione della scheda e della mappa…"),
+("Imatge de capçalera de la fitxa del client","Imagen de cabecera de la ficha del cliente","Header image for the client sheet","Image d'en-tête de la fiche client","Immagine di intestazione della scheda cliente"),
+("(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)","(si no eliges ninguna, la app coge la mejor foto de la zona de Wikimedia Commons)","(if you don't pick one, the app takes the best photo of the area from Wikimedia Commons)","(si tu n'en choisis pas, l'app prend la meilleure photo de la zone sur Wikimedia Commons)","(se non ne scegli una, l'app prende la foto migliore della zona da Wikimedia Commons)"),
+("Buscar fotos de la zona","Buscar fotos de la zona","Find photos of the area","Chercher des photos de la zone","Cerca foto della zona"),
+("Pujar una foto meva","Subir una foto mía","Upload my own photo","Envoyer ma photo","Carica una mia foto"),
+("Sense imatge","Sin imagen","No image","Sans image","Senza immagine"),
+("Automàtica: la millor foto de la zona.","Automática: la mejor foto de la zona.","Automatic: the best photo of the area.","Automatique : la meilleure photo de la zone.","Automatica: la foto migliore della zona."),
+("Sense imatge.","Sin imagen.","No image.","Sans image.","Senza immagine."),
+("Buscant fotos…","Buscando fotos…","Searching photos…","Recherche de photos…","Ricerca foto…"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

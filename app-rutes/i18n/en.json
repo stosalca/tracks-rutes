@@ -330,7 +330,15 @@
 "Repositori": "Repository",
 "Punts destacats al mapa de la fitxa del client": "Highlighted points on the client sheet map",
 "(marca'ls i escriu el nom que vols que surti)": "(tick them and write the name to show)",
-"Preparant la fitxa i el mapa…": "Preparing the sheet and map…"
+"Preparant la fitxa i el mapa…": "Preparing the sheet and map…",
+"Imatge de capçalera de la fitxa del client": "Header image for the client sheet",
+"(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)": "(if you don't pick one, the app takes the best photo of the area from Wikimedia Commons)",
+"Buscar fotos de la zona": "Find photos of the area",
+"Pujar una foto meva": "Upload my own photo",
+"Sense imatge": "No image",
+"Automàtica: la millor foto de la zona.": "Automatic: the best photo of the area.",
+"Sense imatge.": "No image.",
+"Buscant fotos…": "Searching photos…"
 },
 "glossari": {
 "obaga": "shady side",
