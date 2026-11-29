@@ -12,6 +12,19 @@
      "data": "2026-11-26"
     }
    ]
+  },
+  {
+   "id": "pub-obac-castellsapera",
+   "nom": "Terrassa · Castellsapera · Roca Salvatge · la Pola",
+   "fitxer": "pub-obac-castellsapera.json",
+   "actualitzat": "2026-11-29T23:11:49.125Z",
+   "hash": "813d59085d8d",
+   "dies": [
+    {
+     "titol": "Castellsapera, Roca Salvatge i la Pola",
+     "data": "2026-12-05"
+    }
+   ]
   }
  ]
 }
