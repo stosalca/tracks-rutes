@@ -583,6 +583,17 @@ function pintaBriefing(){ const el=$('bri'); if(!el) return; const B=briDades(),
 
 // ---------- Cobertura del 112 (captura del mapa i resum, per ruta) ----------
 const COB_KEY='petjada-ruta-cob-'+RUTA.id;
+// lectura d'imatges (també a core.js; aquí per si el mòbil encara té el core.js antic a la memòria cau)
+if(typeof window.llegeixImatge!=='function') window.llegeixImatge=async function(f,maxPx,q){ const dataURL=()=>new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=ko; r.readAsDataURL(f); });
+  let src=null, W=0, H=0;
+  try{ src=await createImageBitmap(f,{imageOrientation:'from-image'}); W=src.width; H=src.height; }catch(e){}
+  if(!src){ const u=URL.createObjectURL(f); src=new Image(); src.src=u; try{ await src.decode(); }catch(e){ await new Promise(r=>{ src.onload=r; src.onerror=r; }); } W=src.naturalWidth; H=src.naturalHeight; }
+  if(!W||!H) return await dataURL();
+  const k=Math.min(1,maxPx/Math.max(W,H)), cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(W*k)); cv.height=Math.max(1,Math.round(H*k));
+  const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.drawImage(src,0,0,cv.width,cv.height);
+  // si ha sortit tota negra (alguns mòbils no deixen dibuixar la imatge), es fa servir l'original
+  try{ const d=x.getImageData(0,0,cv.width,cv.height).data; let s=0,n=0; for(let i=0;i<d.length;i+=4*97){ s+=d[i]+d[i+1]+d[i+2]; n++; } if(n&&s/n<6){ const o=await dataURL(); if(o.length<4.5e6) return o; } }catch(e){}
+  return cv.toDataURL('image/jpeg',q||0.8); };
 // Cobertura del 112: enllaços als mapes oficials i captura amb la ruta situada a sobre (dos punts de referència)
 const COB_HIPER='https://sig.gencat.cat/visors/hipermapa.html#param=param&layers=TELCO_COBERTURA_112', COB_PALS='https://112.gencat.cat/ca/inici/';
 function cobPunts(){ const L=[]; DIES.forEach((d,j)=>{ const r=RUTES[d]; L.push({d,j,pts:r.pts,wp:r.wp}); }); return L; }
@@ -1534,4 +1545,6 @@ $('rellotge').textContent=rel(new Date());
 R=prepara(dia); pintaParades(); pintaGuioTots(); pintaFlora(); render(); estatMapes(); carregaOSM(false); carregaMeteo(false);
 $('b-met').onclick=()=>carregaMeteo(true);
 if(st.gps) gpsOn();
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // quan s'instal·la una versió nova de l'app, es recarrega un cop perquè tots els fitxers siguin de la mateixa versió
+  if(navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange',()=>{ try{ if(sessionStorage.getItem('petjada-recarregat')) return; sessionStorage.setItem('petjada-recarregat','1'); }catch(e){} location.reload(); }); }
