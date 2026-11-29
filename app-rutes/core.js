@@ -587,6 +587,7 @@ async function ghProva(){ const r=await fetchT(`https://api.github.com/repos/${g
 function gpxRuta(r){ const e=esc; let x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Petjada" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${e(r.nom)}</name></metadata>\n`;
   r.dies.forEach(d=>d.wp.forEach(w=>{ const p=d.pts[w.i]; x+=`<wpt lat="${p[0]}" lon="${p[1]}"><ele>${Math.round(p[2])}</ele><name>${e(w.n)}</name>${w.desc?`<desc>${e(w.desc)}</desc>`:''}</wpt>\n`; }));
   r.dies.forEach(d=>{ x+=`<trk><name>${e(d.titol)}</name><trkseg>`+d.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('')+`</trkseg></trk>\n`;
+    (d.aplus||[]).forEach(b=>{ x+=`<trk><name>${e(d.titol+' · pla '+b.id+' · '+b.nom)}</name><type>pla A+</type><trkseg>`+b.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('')+`</trkseg></trk>\n`; });
     (d.plansb||[]).forEach(b=>{ x+=`<trk><name>${e(d.titol+' · pla '+b.id+(b.nom?' · '+b.nom:''))}</name><type>pla B</type><trkseg>`+b.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('')+`</trkseg></trk>\n`; }); });
   return x+'</gpx>\n'; }
 // carpeta de la ruta al repositori: app-rutes/rutes/mobil/<nom>/ (no es publica sola; Claude la prepara i la passa a entrada/)
@@ -689,10 +690,10 @@ window.arrencaApp=function(){
     document.querySelectorAll('nav.vistes button').forEach(b=>{ if(b.dataset.v!=='vlib') b.disabled=true; });
     mostraVista('vlib'); if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); return;
   }
-  window.RUTA=r; window.DIES=r.dies.map(d=>d.key); window.RUTES={}; window.INFO={}; window.VESSANTS={}; window.PLANSB={}; window.LIMIT={}; window.DATES={};
+  window.RUTA=r; window.DIES=r.dies.map(d=>d.key); window.RUTES={}; window.INFO={}; window.VESSANTS={}; window.PLANSB={}; window.APLUS={}; window.LIMIT={}; window.DATES={};
   r.dies.forEach((d,i)=>{ const dt=d.data?new Date(d.data+'T12:00'):null;
     RUTES[d.key]={titol:d.titol,curt:'Dia '+(i+1)+(dt?' · '+DS[dt.getDay()]+' '+dt.getDate():''),sortida:d.sortida||'09:00',pts:d.pts,wp:d.wp};
-    INFO[d.key]=(r.info||{})[d.key]||{}; VESSANTS[d.key]=d.ves||[]; PLANSB[d.key]=d.plansb||[]; LIMIT[d.key]={h:d.objectiu||'17:00',txt:'hora objectiu'}; DATES[d.key]=d.data||''; });
+    INFO[d.key]=(r.info||{})[d.key]||{}; VESSANTS[d.key]=d.ves||[]; PLANSB[d.key]=d.plansb||[]; APLUS[d.key]=d.aplus||[]; LIMIT[d.key]={h:d.objectiu||'17:00',txt:'hora objectiu'}; DATES[d.key]=d.data||''; });
   const ds=Object.values(DATES).filter(Boolean).sort(); const fi=ds.length?new Date(ds[ds.length-1]+'T12:00'):new Date(); fi.setDate(fi.getDate()+1);
   window.DATA_FI=fi.toISOString().slice(0,10);
   $('nom-ruta').textContent=r.nom; document.title='Petjada · '+r.nom;

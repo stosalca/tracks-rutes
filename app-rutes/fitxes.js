@@ -101,7 +101,8 @@ function dadesDia(k,idx){ const keep=dia, keepR=R, q=prepara(k); dia=k; R=q;
     let zmax=-1e9; q.p.forEach(p=>zmax=Math.max(zmax,p[2]));
     const sol=data?solHores(data,q.p[0][0],q.p[0][1]):null;
     const pb=q.pb.map(b=>({b,km:b.bd[b.m-1]/1000,up:b.bu[b.m-1],dn:b.bn[b.m-1],h:hores(b.bd[b.m-1]/1000,b.bu[b.m-1],b.bn[b.m-1]),de:q.wp.reduce((a,w)=>w.i<=b.ia?w:a,q.wp[0])}));
-    return {d,q,data,base,rows,h,hp,km:q.cd[q.n-1]/1000,up:q.cu[q.n-1],dn:q.cn[q.n-1],zmax,zmin:Math.min(...q.p.map(p=>p[2])),sol,pb,arr:rows[rows.length-1].t,obj:d.objectiu||'17:00',dk:k,idx};
+    const ap=aplus().map(a=>({a,...aplusInfo(a,+base)}));
+    return {d,q,data,base,rows,h,hp,ap,km:q.cd[q.n-1]/1000,up:q.cu[q.n-1],dn:q.cn[q.n-1],zmax,zmin:Math.min(...q.p.map(p=>p[2])),sol,pb,arr:rows[rows.length-1].t,obj:d.objectiu||'17:00',dk:k,idx};
   } finally { dia=keep; R=keepR; } }
 const totsDies=()=>DIES.map((k,i)=>dadesDia(k,i));
 function nivellAuto(D){ const km=D.reduce((a,x)=>a+x.km,0)/D.length, up=D.reduce((a,x)=>a+x.up,0)/D.length, h=D.reduce((a,x)=>a+x.h,0)/D.length;
@@ -134,7 +135,7 @@ const TSRC=new Map();
 async function tileSrc(u){ if(TSRC.has(u)) return TSRC.get(u); let s=u;
   try{ const r=await fetchT(u+(u.includes('?')?'&':'?')+'pjf=1',15000,{mode:'cors',cache:'no-store'}); if(r.ok){ const b=await r.blob(); s=await new Promise(res=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=()=>res(u); f.readAsDataURL(b); }); } }catch(e){}
   TSRC.set(u,s); return s; }
-async function mapaTopo(D,o){ const L=capaTopo(), tr=[D.q.p].concat(o.pb?D.pb.map(x=>x.b.pts):[]);
+async function mapaTopo(D,o){ const L=capaTopo(), tr=[D.q.p].concat(o.pb?D.pb.map(x=>x.b.pts):[]).concat(D.ap.map(x=>x.a.pts));
   let la0=90,la1=-90,lo0=180,lo1=-180; tr.forEach(t=>t.forEach(p=>{ la0=Math.min(la0,p[0]); la1=Math.max(la1,p[0]); lo0=Math.min(lo0,p[1]); lo1=Math.max(lo1,p[1]); }));
   let z=L.zmax, A, B; for(;z>9;z--){ A=wpx(la1,lo0,z); B=wpx(la0,lo1,z); if(B[0]-A[0]<=1400&&B[1]-A[1]<=1500) break; }
   const bw=B[0]-A[0], bh=B[1]-A[1], mg=70; let Fw=Math.max(bw+2*mg,700), Fh=bh+2*mg;
@@ -149,6 +150,8 @@ async function mapaTopo(D,o){ const L=capaTopo(), tr=[D.q.p].concat(o.pb?D.pb.ma
   let g=`<svg viewBox="0 0 ${Fw.toFixed(0)} ${Fh.toFixed(0)}">`;
   if(o.pb) D.pb.forEach(x=>{ g+=pl(x.b.pts,`stroke="#fff" stroke-width="${(6*u).toFixed(1)}" opacity=".8"`)+pl(x.b.pts,`stroke="#C55A11" stroke-width="${(3.2*u).toFixed(1)}" stroke-dasharray="${(9*u).toFixed(1)} ${(6*u).toFixed(1)}"`);
     const m=x.b.pts[Math.floor(x.b.pts.length/2)], [mx,my]=P(m[0],m[1]); g+=txt(+mx+6*u,+my,x.b.id,'#C55A11',13); });
+  D.ap.forEach(x=>{ g+=pl(x.a.pts,`stroke="#fff" stroke-width="${(6*u).toFixed(1)}" opacity=".8"`)+pl(x.a.pts,`stroke="#2e8b57" stroke-width="${(3.6*u).toFixed(1)}" stroke-dasharray="${(2*u).toFixed(1)} ${(6*u).toFixed(1)}"`);
+    const m=x.a.pts[Math.floor(x.a.pts.length/2)], [mx,my]=P(m[0],m[1]); g+=txt(+mx+6*u,+my,x.a.id,'#2e8b57',13); });
   g+=pl(D.q.p,`stroke="#fff" stroke-width="${(8*u).toFixed(1)}" opacity=".85"`)+pl(D.q.p,`stroke="#b3171d" stroke-width="${(4*u).toFixed(1)}"`);
   // marques: les que cauen gairebé al mateix lloc (p. ex. inici i final) s'ajunten en una sola etiqueta
   const MK=[]; (o.dest?Object.entries(o.dest).map(([k,l])=>[D.q.wp.find(x=>x.k===k),l]).filter(x=>x[0]):D.q.wp.map(w=>[w,w.k])).forEach(([w,l])=>{
@@ -161,7 +164,7 @@ async function mapaTopo(D,o){ const L=capaTopo(), tr=[D.q.p].concat(o.pb?D.pb.ma
     `<text x="${(bx+bl/2).toFixed(1)}" y="${(by-7*u).toFixed(1)}" font-size="${(11*u).toFixed(1)}" font-family="Arial" text-anchor="middle">${nice>=1000?nice/1000+' km':nice+' m'}</text>`;
   g+=`<g transform="translate(${(26*u).toFixed(1)},${(30*u).toFixed(1)})"><circle r="${(17*u).toFixed(1)}" fill="#fff" opacity=".85"/><path d="M0,${(-13*u).toFixed(1)} L${(6*u).toFixed(1)},${(7*u).toFixed(1)} L0,${(3*u).toFixed(1)} L${(-6*u).toFixed(1)},${(7*u).toFixed(1)} Z" fill="#222"/><text y="${(-19*u).toFixed(1)}" font-size="${(11*u).toFixed(1)}" font-family="Arial" font-weight="700" text-anchor="middle">N</text></g>`;
   h+=g+'</svg></div>';
-  return h+`<p class="nota">${L.attr}. Escala gràfica a baix a la dreta.${o.pb?' Track en vermell, plans B en taronja discontinu.':''}</p>`; }
+  return h+`<p class="nota">${L.attr}. Escala gràfica a baix a la dreta.${o.pb?' Track en vermell, plans B en taronja discontinu.':''}${D.ap.length?' Ampliació opcional (A+) en verd puntejat.':''}</p>`; }
 
 // ---------- meteo per punt (si s'ha consultat a la pestanya Meteo) ----------
 function taulaMeteo(D,dest){ if(typeof MPAS==='undefined'||!MPAS) return '<p class="nota">Previsió per punts no consultada: obre la pestanya Meteo de l\'app amb cobertura i torna a generar la fitxa.</p>';
@@ -214,7 +217,7 @@ async function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=
   h+=`<div class="caixa"><b>Punt de trobada:</b> ${esc(o.trobada||'per confirmar')}${o.htrobada?' · a les '+esc(o.htrobada):''} · <a href="${maps}">inici de la ruta al mapa</a> (${ini[0].toFixed(5)}, ${ini[1].toFixed(5)})</div>`;
   for(const x of D){ h+=`<h2>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${esc(x.d.titol)}</h2><p><b>${dataLlarga(x.data)}</b> · ${f1(x.km)} km · +${Math.round(x.up)} / −${Math.round(x.dn)} m · ${hm0(x.h)} de marxa${x.hp?' + '+hm0(x.hp)+' de parades':''} · punt més alt ${Math.round(x.zmax)} m${x.sol?` · posta de sol ${x.sol.posta}`:''}</p>`;
     const ds=destDe(o,x); h+=await mapaTopo(x,{dest:ds,maxR:IM?0.62:0.8});
-    h+=`<div class="dest">${x.rows.filter(r=>ds[r.w.k]!=null).map(r=>`<span><b>${esc(ds[r.w.k])}</b> · ${Math.round(r.alt)} m</span>`).join('')}</div>${svgPerfil(x,ds)}`; }
+    h+=`${x.ap.map(y=>`<p><b style="color:#2e8b57">Ampliació opcional (${esc(y.a.id)})</b>: si el grup va bé de temps, de ${esc(ds[y.w.k]||y.w.k)} podem allargar la ruta ${f1(y.extraKm)} km més${y.a.up>40?` (+${Math.round(y.a.up)} m de pujada)`:''} per ${esc(y.a.nom)}. Ho decidirà el guia durant la sortida.</p>`).join('')}<div class="dest">${x.rows.filter(r=>ds[r.w.k]!=null).map(r=>`<span><b>${esc(ds[r.w.k])}</b> · ${Math.round(r.alt)} m</span>`).join('')}</div>${svgPerfil(x,ds)}`; }
   h+=`<div class="dues"><div><h2>Inclou</h2>${llista(o.inclou)}</div><div><h2>No inclou</h2>${llista(o.noinclou)}</div></div>`;
   h+=`<div class="dues"><div><h2>Material personal</h2>${llista(o.material)}</div><div><h2>Menjar i aigua</h2>${llista(o.menjar)}</div></div>`;
   h+=`<h2>Meteo</h2>${meteoClient(D)}`;
@@ -235,6 +238,7 @@ async function fitxaGuia(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.
     <tr><td><b>Total</b></td><td>${Math.round(x.zmax)} màx.</td><td><b>${f2(x.km)}</b></td><td><b>${Math.round(x.up)}</b></td><td><b>${Math.round(x.dn)}</b></td><td><b>${hm0(x.h)}</b>${x.hp?'<br><span class="nota">+ '+hm0(x.hp)+' parades</span>':''}</td><td><b>${rel(x.arr)}</b></td><td></td><td></td></tr></tbody></table>
 `; h+=(await mapaTopo(x,{pb:true}))+svgPerfil(x);
     h+=`<h3>Plans B</h3>`+(x.pb.length?`<table class="t"><thead><tr><th>Pla</th><th>Surt de</th><th>km</th><th>D+ / D−</th><th>Temps</th><th>Descripció</th></tr></thead><tbody>${x.pb.map(y=>`<tr><td><b>${esc(y.b.id)}</b></td><td>${esc(y.de.k)} ${esc(nomP(y.de))}</td><td>${f2(y.km)}</td><td>+${Math.round(y.up)} / −${Math.round(y.dn)}</td><td>${hm0(y.h)}</td><td>${esc(y.b.nom||'')}${y.b.desc?'<br><span class="nota">'+esc(y.b.desc)+'</span>':''}${y.b.q&&y.b.q.strava?` <a href="${esc(y.b.q.strava)}">heatmap</a>`:''}</td></tr>`).join('')}</tbody></table><p class="nota">Calculats sobre els camins d'OpenStreetMap: comprova'ls al terreny i amb el heatmap abans de la sortida.</p>`:'<p class="nota">Aquesta ruta no té plans B calculats.</p>');
+    if(x.ap.length) h+=`<h3>Pla A+ · ampliació opcional</h3><table class="t"><thead><tr><th>Pla</th><th>Surt de → torna a</th><th>km</th><th>D+ / D−</th><th>Temps</th><th>Més que el pla A</th><th>Decisió</th></tr></thead><tbody>${x.ap.map(y=>`<tr><td><b>${esc(y.a.id)}</b></td><td>${esc(y.w.k)} → ${esc(y.wb.k)}<br><span class="nota">${esc(y.a.nom)}</span></td><td>${f2(y.a.km)}</td><td>+${Math.round(y.a.up)} / −${Math.round(y.a.dn)}</td><td>${hm0(y.hA)}</td><td>+${f1(y.extraKm)} km · +${hm0(Math.max(0,y.extraH))}</td><td>a ${esc(y.w.k)} abans de les <b>${rel(new Date(y.lim))}</b><br><span class="nota">pas previst ${rel(new Date(y.pas))}</span></td></tr>`).join('')}</tbody></table><p class="nota">Hora de decisió: arribant a l'hora objectiu (${esc(x.obj)}) amb 15 min de marge, fent l'A+ i la resta de la ruta.</p>`;
     h+=`<h3>Meteo als punts de pas</h3>${taulaMeteo(x,false)}`;
     h+=`<h3>Coordenades dels punts (UTM 31N ETRS89)</h3><table class="t"><thead><tr><th>Punt</th><th>X</th><th>Y</th><th>Alt.</th><th>Lat, lon</th></tr></thead><tbody>${x.rows.map(r=>{ const q=x.q.p[r.w.i], u=utm(q[0],q[1]); return `<tr><td>${esc(r.w.k)} ${esc(nomP(r.w))}</td><td>${Math.round(u[0])}</td><td>${Math.round(u[1])}</td><td>${Math.round(q[2])}</td><td>${q[0].toFixed(5)}, ${q[1].toFixed(5)}</td></tr>`; }).join('')}</tbody></table>`; }
   h+=`<h2 class="salt">Plans alternatius (pla C)</h2>${o.c1?`<div class="caixa"><b>Pla C1</b>${par(o.c1)}</div>`:'<p class="nota">Pla C1 sense omplir.</p>'}${o.c2?`<div class="caixa"><b>Pla C2</b>${par(o.c2)}</div>`:''}`;

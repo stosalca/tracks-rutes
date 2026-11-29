@@ -272,6 +272,15 @@ function pintaModeB(b,EB,E,now){
       (Math.abs(dif)<5/60?'<b>vas al ritme previst</b>':dif>0?`<b class="up">${hm(dif)} més</b>`:`<b style="color:var(--ok)">${hm(-dif)} menys</b>`)); }
 }
 function plansB(){ return (typeof PLANSB!=='undefined'&&PLANSB[dia])||[]; }
+// pla A+: ampliació opcional (es fa només si aneu bé de temps)
+function aplus(){ return (typeof APLUS!=='undefined'&&APLUS[dia])||[]; }
+function aplusInfo(a,now){ const ia=Math.min(a.ia,R.n-1), ib=Math.min(a.ib,R.n-1), hA=hores(a.km,a.up,a.dn), rest=horesEntre(ib,R.n-1)+paradesEntre(R.cd[ib],R.n-1);
+  const w=R.wp.reduce((b,x)=>Math.abs(x.i-ia)<Math.abs(b.i-ia)?x:b,R.wp[0]), wb=R.wp.reduce((b,x)=>Math.abs(x.i-ib)<Math.abs(b.i-ib)?x:b,R.wp[0]);
+  return {hA,w,wb,extraKm:a.km-(R.cd[ib]-R.cd[ia])/1000,extraH:hA-horesEntre(ia,ib),lim:+objectiu(now)-(hA+rest+0.25)*3600e3,pas:+sortidaPrevista(now)+(horesEntre(0,ia)+paradesEntre(0,ia))*3600e3}; }
+function aplusHtml(now){ return aplus().map(a=>{ const I=aplusInfo(a,now), ok=I.pas<=I.lim;
+  return `<div class="pb" style="border-left:4px solid #2e8b57;padding-left:8px;margin-bottom:10px"><b style="color:#2e8b57">Pla ${esc(a.id)} · ampliació opcional</b> <span class="nota">(${esc(a.nom)})</span><br>
+    Surt de <b>${esc(I.w.k)}</b> i torna a la ruta a <b>${esc(I.wb.k)}</b>: ${a.km.toFixed(1).replace('.',',')} km · +${Math.round(a.up)} / −${Math.round(a.dn)} m · ${hm(I.hA)} (${I.extraH>=0?'+':''}${hm(Math.abs(I.extraH))} més que el pla A).<br>
+    Feu-la només si sou a ${esc(I.w.k)} abans de les <b>${rel(new Date(I.lim))}</b> (pas previst ${rel(new Date(I.pas))}${ok?'':' · <b style="color:var(--ter)">amb l\'horari previst no hi arribeu</b>'}).</div>`; }).join(''); }
 function sortidaPrevista(ref){ const d=new Date(ref); const [h,m]=R.r.sortida.split(':'); d.setHours(+h,+m,0,0); return d; }
 function objectiu(ref){ const d=new Date(ref); const [h,m]=LIMIT[dia].h.split(':'); d.setHours(+h,+m,0,0); return d; }
 // marge de l'hora límit: 1 h 30, o menys si amb aquest retard no s'arriba a l'hora objectiu
@@ -312,7 +321,7 @@ function trkLink(b,txt){ const nm=RUTES[dia].curt+(b?' '+b.id:' pla A'), k=dia+'
 function pintaPlansB(E,seg,now){
   if($('trk-dia')&&$('trk-dia').dataset.k!==dia){ $('trk-dia').dataset.k=dia; $('trk-dia').innerHTML=trkLink(null,'Track del dia · pla A'); }
   const L=plansB(); const el=$('pb-llista'); if(!el) return;
-  if(!L.length){ el.innerHTML='<p class="nota">Sense plans B per a aquest dia.</p>'; return; }
+  if(!L.length){ el.innerHTML=aplusHtml(now)+'<p class="nota">Sense plans B per a aquest dia.</p>'; return; }
   const objTxt='les '+LIMIT[dia].h; set('pb-obj','objectiu: arribar abans de les '+LIMIT[dia].h);
   const fiA=R.n-1, fiNom=nomPunt(R.wp[R.wp.length-1].k), obj=+objectiu(now), S=ds();
   const enRuta=!!(pos||prova||S.inici), ATUR=5/60;
@@ -351,7 +360,7 @@ function pintaPlansB(E,seg,now){
     }
   }
   const fila=(n,t,arr)=>`<tr><td>${n}</td><td>${km(t.km*1000)}</td><td>${Math.round(t.up)}</td><td>${Math.round(t.dn)}</td><td>${hm(t.h)}</td>${arr!==undefined?`<td>${arr}</td>`:''}</tr>`;
-  el.innerHTML=rec+L.map(b=>{
+  el.innerHTML=aplusHtml(now)+rec+L.map(b=>{
     const alFinal=acabaAlFinal(b), fi=alFinal?fiNom:(b.fi||fiNom), tB=tAmbBm(b), enC=S.b&&S.b.id===b.id, fet=S.desv&&S.desv.id===b.id, ps=passat(b);
     const pas=+sortidaPrevista(now)+(horesEntre(0,b.ia)+paradesEntre(0,b.ia))*3600e3, enCadena=chain.includes(b);
     let dec, lim;
@@ -1119,6 +1128,9 @@ function dibuixaMapa(E){
     g+=`<polyline points="${ps}" fill="none" stroke="#fff" stroke-width="6" opacity=".7"/><polyline points="${ps}" fill="none" stroke="#C55A11" stroke-width="3.5" stroke-dasharray="8 6"/>`;
     const m=b.pts[Math.floor(b.pts.length/2)], [a,c]=P(m[0],m[1]);
     g+=`<text x="${a+6}" y="${c+14}" font-size="13" font-weight="800" fill="#C55A11" paint-order="stroke" stroke="#fff" stroke-width="4">${b.id}</text>`; });
+  if(M.pb!==false) aplus().forEach(b=>{ if(b.pts.length<2) return; let ps=''; b.pts.forEach(q=>{const [a,c]=P(q[0],q[1]); ps+=a.toFixed(1)+','+c.toFixed(1)+' ';});
+    g+=`<polyline points="${ps}" fill="none" stroke="#fff" stroke-width="6" opacity=".7"/><polyline points="${ps}" fill="none" stroke="#2e8b57" stroke-width="3.5" stroke-dasharray="3 5" stroke-linecap="round"/>`;
+    const m=b.pts[Math.floor(b.pts.length/2)], [a,c]=P(m[0],m[1]); g+=`<text x="${a+6}" y="${c+14}" font-size="13" font-weight="800" fill="#2e8b57" paint-order="stroke" stroke="#fff" stroke-width="4">${esc(b.id)}</text>`; });
   const etq=[];
   R.wp.forEach(w=>{const [a,b]=P(R.p[w.i][0],R.p[w.i][1]); if(a<-50||a>W+50||b<-50||b>H+50) return;
     const lab=w.k, ja=etq.find(e=>Math.hypot(e.a-a,e.b-b)<18);
