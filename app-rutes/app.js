@@ -594,52 +594,72 @@ if(typeof window.llegeixImatge!=='function') window.llegeixImatge=async function
   // si ha sortit tota negra (alguns mòbils no deixen dibuixar la imatge), es fa servir l'original
   try{ const d=x.getImageData(0,0,cv.width,cv.height).data; let s=0,n=0; for(let i=0;i<d.length;i+=4*97){ s+=d[i]+d[i+1]+d[i+2]; n++; } if(n&&s/n<6){ const o=await dataURL(); if(o.length<4.5e6) return o; } }catch(e){}
   return cv.toDataURL('image/jpeg',q||0.8); };
-// Cobertura del 112: enllaços als mapes oficials i captura amb la ruta situada a sobre (dos punts de referència)
+// Cobertura del 112: mapa automàtic amb la cobertura teòrica oficial (Generalitat, CTTI) i la ruta a sobre, i trams sense cobertura
 const COB_HIPER='https://sig.gencat.cat/visors/hipermapa.html#param=param&layers=TELCO_COBERTURA_112', COB_PALS='https://112.gencat.cat/ca/inici/';
-function cobPunts(){ const L=[]; DIES.forEach((d,j)=>{ const r=RUTES[d]; L.push({d,j,pts:r.pts,wp:r.wp}); }); return L; }
-function cobRefs(){ const D=cobPunts(), a=D[0].pts[0], ini={k:D[0].wp[0].k,n:'l\'inici ('+D[0].wp[0].k+')',ll:[a[0],a[1]]}; let far=null;
-  D.forEach(x=>x.wp.forEach(w=>{ const p=x.pts[w.i], dd=hav([a[0],a[1]],[p[0],p[1]]); if(!far||dd>far.dd) far={k:w.k,n:(w.n||w.k),ll:[p[0],p[1]],dd}; }));
-  return [ini,far]; }
-const mercZ=(la,lo)=>{ const s=Math.sin(la*Math.PI/180); return {x:(lo+180)/360, y:0.5-Math.log((1+s)/(1-s))/(4*Math.PI)}; };
-// transformació de semblança (escala, gir i desplaçament) de Mercator a píxels de la imatge, a partir de 2 punts
-function cobTransf(c){ if(!c.ref||c.ref.length<2) return null; const R2=cobRefs(), m1=mercZ(...R2[0].ll), m2=mercZ(...R2[1].ll), [i1,i2]=c.ref;
-  const dmx=m2.x-m1.x, dmy=m2.y-m1.y, dix=i2[0]-i1[0], diy=i2[1]-i1[1], den=dmx*dmx+dmy*dmy; if(!den) return null;
-  const ar=(dix*dmx+diy*dmy)/den, ai=(diy*dmx-dix*dmy)/den;
-  return (la,lo)=>{ const m=mercZ(la,lo), dx=m.x-m1.x, dy=m.y-m1.y; return [i1[0]+ar*dx-ai*dy, i1[1]+ai*dx+ar*dy]; }; }
-function cobSVG(c,W,H){ const T=cobTransf(c); if(!T) return ''; const sc=Math.max(W,H)/700, cols=['#d0021b','#7a3cc8','#0b6fb8'];
-  let g=''; cobPunts().forEach(x=>{ const ps=x.pts.map(p=>T(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ');
-    g+=`<polyline points="${ps}" fill="none" stroke="#fff" stroke-width="${7*sc}" stroke-linejoin="round" opacity=".85"/><polyline points="${ps}" fill="none" stroke="${cols[x.j%3]}" stroke-width="${3.6*sc}" stroke-linejoin="round"/>`;
-    (APLUS&&APLUS[x.d]||[]).forEach(b=>{ const q=b.pts.map(p=>T(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' '); g+=`<polyline points="${q}" fill="none" stroke="#2e8b57" stroke-width="${3*sc}" stroke-dasharray="${2*sc} ${5*sc}" stroke-linecap="round"/>`; });
-    x.wp.forEach(w=>{ const [u,v]=T(x.pts[w.i][0],x.pts[w.i][1]); g+=`<circle cx="${u.toFixed(1)}" cy="${v.toFixed(1)}" r="${4*sc}" fill="#fff" stroke="#222" stroke-width="${1.5*sc}"/><text x="${(u+6*sc).toFixed(1)}" y="${(v-5*sc).toFixed(1)}" font-size="${12*sc}" font-family="Arial" font-weight="700" fill="#222" stroke="#fff" stroke-width="${3*sc}" paint-order="stroke">${esc(w.k)}</text>`; }); });
-  return `<svg viewBox="0 0 ${W} ${H}" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none">${g}</svg>`; }
-// imatge amb la ruta dibuixada (per a la fitxa tècnica)
-async function cobCompo(c){ if(!c.img||!c.ref) return null; const im=new Image(); im.src=c.img; await im.decode(); const W=im.naturalWidth, H=im.naturalHeight;
-  const svg=new Blob([cobSVG(c,W,H).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" ')],{type:'image/svg+xml'}), u=URL.createObjectURL(svg), ov=new Image(); ov.src=u; await ov.decode();
-  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.drawImage(im,0,0); x.drawImage(ov,0,0); URL.revokeObjectURL(u); return cv.toDataURL('image/jpeg',0.82); }
-window.cobComposicio=()=>{ let c={}; try{c=JSON.parse(localStorage.getItem(COB_KEY))||{}}catch(e){} return cobCompo(c); };
-window.cobText=()=>{ try{ return (JSON.parse(localStorage.getItem(COB_KEY))||{}).txt||''; }catch(e){ return ''; } };
-function pintaCob(){ const el=$('cob'); if(!el) return; let c={}; try{c=JSON.parse(localStorage.getItem(COB_KEY))||{}}catch(e){}
-  const R2=cobRefs(), fase=c.img&&(!c.ref||c.ref.length<2)?(c.ref||[]).length:-1;
-  el.innerHTML=`<p class="nota"><b>1.</b> Obre el mapa oficial de cobertura teòrica del 112 (taca de cobertura de tots els operadors), busca-hi la zona de la ruta i fes-ne una captura de pantalla.</p>
-    <div class="botons" style="margin:6px 0"><a class="btn s" href="${COB_HIPER}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Mapa de cobertura del 112 ↗</a><a class="btn s" href="${COB_PALS}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Pals de cobertura del 112 ↗</a></div>
-    <p class="nota"><b>2.</b> Penja la captura i toca a sobre on hi ha dos punts de la ruta: l'app hi dibuixa el recorregut a sobre.</p>
-    <div class="botons" style="margin:6px 0"><label class="btn s" style="text-align:center">${c.img?'Canviar la captura':'Penjar la captura'}<input type="file" accept="image/*" id="cob-f" hidden></label>${c.img?`<button class="btn s" id="cob-r">Tornar a situar la ruta</button><button class="btn s" id="cob-x">Treure-la</button>`:''}</div>
-    ${fase>=0?`<div class="avis on" style="position:static;margin:6px 0">Toca a la imatge on és <b>${esc(fase===0?R2[0].n:R2[1].n)}</b> (${fase+1} de 2). Amplia la captura abans de fer-la perquè es vegin els noms dels llocs.</div>`:''}
-    ${c.img?`<div id="cob-box" style="position:relative;line-height:0;border:1px solid #d9d3c6;border-radius:8px;overflow:hidden;${fase>=0?'cursor:crosshair':''}"><img id="cob-img" src="${c.img}" style="width:100%;display:block" alt="Mapa de cobertura amb la ruta"></div>`:'<p class="nota">Encara no hi ha cap captura per a aquesta ruta.</p>'}
-    <textarea id="cob-t" rows="3" placeholder="Trams amb senyal i sense (p. ex. «amb senyal: carena P3–P5; sense: obaga P1–P2»)" style="width:100%;margin-top:8px;font:inherit;border:1px solid #d9d3c6;border-radius:8px;padding:8px">${esc(c.txt||'')}</textarea>
-    <p class="nota" style="margin-top:6px">La cobertura és teòrica (no són mesures reals sobre el terreny). Queda desada al mòbil i es veu sense cobertura; també surt a la fitxa tècnica del guia.</p>`;
-  const desa=o=>{ try{localStorage.setItem(COB_KEY,JSON.stringify(o)); return true}catch(e){ alert('No hi cap: prova amb una captura més petita.'); return false} };
-  $('cob-t').oninput=()=>{ c.txt=$('cob-t').value; desa(c); };
-  if($('cob-x')) $('cob-x').onclick=()=>{ delete c.img; delete c.ref; desa(c); pintaCob(); };
-  if($('cob-r')) $('cob-r').onclick=()=>{ c.ref=[]; desa(c); pintaCob(); };
-  const im=$('cob-img');
-  if(im){ const pon=()=>{ const W=im.naturalWidth, H=im.naturalHeight; if(!W) return; const b=$('cob-box'); const o=b.querySelector('svg'); if(o) o.remove(); if(fase<0) b.insertAdjacentHTML('beforeend',cobSVG(c,W,H)); };
-    if(im.complete) pon(); else im.onload=pon;
-    if(fase>=0) im.onclick=e=>{ const r=im.getBoundingClientRect(), u=(e.clientX-r.left)/r.width*im.naturalWidth, v=(e.clientY-r.top)/r.height*im.naturalHeight;
-      c.ref=(c.ref||[]).concat([[u,v]]); desa(c); pintaCob(); }; }
-  $('cob-f').onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
-    try{ c.img=await llegeixImatge(f,1600,0.82); c.ref=[]; if(desa(c)) pintaCob(); }catch(err){ alert('No s\'ha pogut llegir la imatge: '+err.message); } };
-}
+function cobPunts(){ return DIES.map((d,j)=>({d,j,pts:RUTES[d].pts,wp:RUTES[d].wp,ap:(typeof APLUS!=='undefined'&&APLUS[d])||[]})); }
+async function cobBitmap(u){ try{ const r=await fetchT(u,25000,{mode:'cors'}); if(!r.ok) return null; return await createImageBitmap(await r.blob()); }catch(e){ return null; } }
+async function cobAnalitza(lg){ const D=cobPunts(), tots=D.flatMap(x=>x.pts.concat(...x.ap.map(a=>a.pts)));
+  let la0=90,la1=-90,lo0=180,lo1=-180; tots.forEach(p=>{la0=Math.min(la0,p[0]);la1=Math.max(la1,p[0]);lo0=Math.min(lo0,p[1]);lo1=Math.max(lo1,p[1]);});
+  let z=16,A,B; for(;z>9;z--){ A=wpx(la1,lo0,z); B=wpx(la0,lo1,z); if(B[0]-A[0]<=1300&&B[1]-A[1]<=1500) break; }
+  let Fw=Math.max(B[0]-A[0]+120,700), Fh=B[1]-A[1]+120; if(Fh<0.62*Fw) Fh=0.62*Fw; if(Fh>1.15*Fw) Fw=Fh/1.15; Fw=Math.round(Fw); Fh=Math.round(Fh);
+  const x0=(A[0]+B[0])/2-Fw/2, y0=(A[1]+B[1])/2-Fh/2, P=(la,lo)=>{ const q=wpx(la,lo,z); return [q[0]-x0,q[1]-y0]; };
+  const cv=document.createElement('canvas'); cv.width=Fw; cv.height=Fh; const g=cv.getContext('2d'); g.fillStyle='#eee'; g.fillRect(0,0,Fw,Fh);
+  // 1) mapa topogràfic de fons
+  const p0=D[0].pts[0], base=aCatalunya(p0[0],p0[1])?MAPES.find(m=>m.id==='icgc'):MAPES.find(m=>m.id==='mtn'), T=[];
+  for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+Fh)/256);ty++) for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+Fw)/256);tx++) T.push([tx,ty]);
+  if(lg) lg('Baixant el mapa…'); const bs=await Promise.all(T.map(([tx,ty])=>cobBitmap(tileUrl(z,tx,ty,base)+(base.id==='icgc'?'?cob=1':'&cob=1'))));
+  T.forEach(([tx,ty],k)=>{ if(bs[k]) g.drawImage(bs[k],tx*256-x0,ty*256-y0,256.5,256.5); });
+  // 2) cobertura (una sola imatge WMS de tota la zona)
+  if(lg) lg('Baixant la cobertura del 112…');
+  const E=20037508.342789244, n=256*2**z, mx=px=>px/n*2*E-E, my=py=>E-py/n*2*E, k=Math.min(1,2048/Math.max(Fw,Fh)), Wc=Math.round(Fw*k), Hc=Math.round(Fh*k);
+  const cb=await cobBitmap(COB_WMS+`&WIDTH=${Wc}&HEIGHT=${Hc}&BBOX=${[mx(x0),my(y0+Fh),mx(x0+Fw),my(y0)].map(v=>v.toFixed(2)).join(',')}`);
+  if(!cb) throw new Error('no s\'ha pogut baixar la cobertura del 112 (cal connexió)');
+  const cc=document.createElement('canvas'); cc.width=Wc; cc.height=Hc; const gc=cc.getContext('2d'); gc.drawImage(cb,0,0); const px=gc.getImageData(0,0,Wc,Hc).data;
+  const te=(x,y)=>{ for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){ const X=Math.round(x*k)+dx, Y=Math.round(y*k)+dy; if(X>=0&&Y>=0&&X<Wc&&Y<Hc&&px[(Y*Wc+X)*4+3]>0) return true; } return false; };
+  g.globalAlpha=0.55; g.drawImage(cb,0,0,Fw,Fh); g.globalAlpha=1;
+  // 3) ruta: on hi ha cobertura i on no
+  const res=D.map(x=>{ const ok=x.pts.map(p=>{ const [a,b]=P(p[0],p[1]); return te(a,b); }); let tot=0,amb=0; const trams=[]; let cur=null;
+    for(let i=1;i<x.pts.length;i++){ const d=hav(x.pts[i-1],x.pts[i]); tot+=d; if(ok[i]&&ok[i-1]) amb+=d;
+      if(!ok[i]){ if(!cur) cur={i0:i-1,km:0}; cur.km+=d/1000; cur.i1=i; } else if(cur){ trams.push(cur); cur=null; } }
+    if(cur) trams.push(cur);
+    const nomW=i=>{ let a=x.wp[0],b=x.wp[x.wp.length-1]; x.wp.forEach(w=>{ if(w.i<=i) a=w; }); for(const w of x.wp) if(w.i>=i){ b=w; break; } return [a,b]; };
+    return {d:x.d,j:x.j,pct:tot?Math.round(amb/tot*100):0,ok,
+      trams:trams.filter(t=>t.km>=0.1).map(t=>{ const [a]=nomW(t.i0), [,b]=nomW(t.i1); return {de:a.k,a:b.k,km:+t.km.toFixed(2)}; }),
+      wps:x.wp.map(w=>({k:w.k,ok:ok[w.i]}))}; });
+  const L=(pts,st,wd,dash)=>{ g.beginPath(); pts.forEach((p,i)=>{ const [a,b]=P(p[0],p[1]); i?g.lineTo(a,b):g.moveTo(a,b); }); g.strokeStyle=st; g.lineWidth=wd; g.setLineDash(dash||[]); g.lineJoin='round'; g.lineCap='round'; g.stroke(); g.setLineDash([]); };
+  D.forEach((x,j)=>{ x.ap.forEach(a=>{ L(a.pts,'#fff',6); L(a.pts,'#2e8b57',3.5,[2,6]); }); L(x.pts,'#fff',8); L(x.pts,'#5b2a86',4);
+    const ok=res[j].ok; let seg=[]; x.pts.forEach((p,i)=>{ if(!ok[i]) seg.push(p); else { if(seg.length>1) L(seg,'#d0021b',6); seg=[]; } }); if(seg.length>1) L(seg,'#d0021b',6); });
+  g.font='bold 13px Arial'; g.textBaseline='bottom';
+  D.forEach((x,j)=>x.wp.forEach(w=>{ const [a,b]=P(x.pts[w.i][0],x.pts[w.i][1]), ok=res[j].ok[w.i];
+    g.beginPath(); g.arc(a,b,5.5,0,7); g.fillStyle=ok?'#1f8a3b':'#d0021b'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke();
+    g.lineWidth=3.5; g.strokeStyle='#fff'; g.strokeText(w.k,a+7,b-4); g.fillStyle='#222'; g.fillText(w.k,a+7,b-4); }));
+  g.font='11px Arial'; g.textBaseline='alphabetic'; const at='Cobertura teòrica del 112 © Generalitat (CTTI) · Mapa © '+(base.id==='icgc'?'ICGC':'IGN');
+  g.lineWidth=3; g.strokeStyle='#fff'; g.strokeText(at,8,Fh-8); g.fillStyle='#333'; g.fillText(at,8,Fh-8);
+  // només s'hi dibuixen imatges baixades amb permís CORS, així el llenç es pot desar
+  const img=cv.toDataURL('image/jpeg',0.8);
+  return {img,res,ts:Date.now()}; }
+function cobLlegeix(){ try{ return JSON.parse(localStorage.getItem(COB_KEY))||{}; }catch(e){ return {}; } }
+function cobResumHTML(a){ if(!a||!a.res) return ''; return a.res.map(r=>`<p style="margin:6px 0">${DIES.length>1?`<b>Dia ${r.j+1}:</b> `:''}Cobertura teòrica al <b>${r.pct} %</b> del recorregut.`+
+  (r.trams.length?` <b style="color:#d0021b">Sense cobertura:</b> ${r.trams.map(t=>`${esc(t.de)}–${esc(t.a)} (${t.km.toFixed(1).replace('.',',')} km)`).join(' · ')}.`:' Sense trams llargs sense cobertura.')+
+  (r.wps.some(w=>!w.ok)?`<br><span class="nota">Punts sense cobertura: ${r.wps.filter(w=>!w.ok).map(w=>esc(w.k)).join(', ')}. Abans d'entrar-hi, avisa el contacte extern i acorda l'hora de tornada.</span>`:'')+'</p>').join(''); }
+window.cobComposicio=async()=>{ const c=cobLlegeix(); return c.auto&&c.auto.img||null; };
+window.cobText=()=>{ const c=cobLlegeix(); return [c.auto?cobResumHTML(c.auto).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():'',c.txt||''].filter(Boolean).join('\n'); };
+let COBBUSY=false;
+function pintaCob(forca){ const el=$('cob'); if(!el) return; const c=cobLlegeix(), a=c.auto;
+  el.innerHTML=`${a&&a.img?`<a href="${a.img}" target="_blank"><img src="${a.img}" style="width:100%;border-radius:8px;border:1px solid #d9d3c6" alt="Mapa de cobertura del 112 amb la ruta"></a>`:''}
+    <div id="cob-res">${a?cobResumHTML(a):'<p class="nota">Encara no s\'ha calculat la cobertura d\'aquesta ruta.</p>'}</div>
+    <p class="nota">Groc: cobertura teòrica del 112 (qualsevol operador). Ruta en lila; en <b style="color:#d0021b">vermell</b>, els trams sense cobertura. Punts verds amb cobertura, vermells sense.${a?` Calculat el ${new Date(a.ts).toLocaleDateString((window.LOC||'ca-ES'),{day:'numeric',month:'short'})}.`:''}</p>
+    <div class="botons" style="margin:6px 0"><button class="btn s" id="cob-act">${a?'Tornar a calcular':'Calcular la cobertura'}</button><a class="btn s" href="${COB_PALS}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Pals de cobertura del 112 ↗</a><a class="btn s" href="${COB_HIPER}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Hipermapa ↗</a></div>
+    <pre class="log" id="cob-log"></pre>
+    <textarea id="cob-t" rows="3" placeholder="Notes de cobertura comprovades sobre el terreny (p. ex. «a P5 hi ha senyal de Movistar»)" style="width:100%;margin-top:8px;font:inherit;border:1px solid #d9d3c6;border-radius:8px;padding:8px">${esc(c.txt||'')}</textarea>
+    <p class="nota" style="margin-top:6px">La cobertura és teòrica (càlcul dels operadors, no mesures sobre el terreny). També la pots veure com a capa al mapa de la ruta (Mapes i capes → Cobertura teòrica del 112). Queda desada al mòbil i surt a la fitxa tècnica del guia.</p>`;
+  $('cob-t').oninput=()=>{ const o=cobLlegeix(); o.txt=$('cob-t').value; try{localStorage.setItem(COB_KEY,JSON.stringify(o))}catch(e){} };
+  const calcula=async()=>{ if(COBBUSY) return; COBBUSY=true; const lg=m=>{ const e=$('cob-log'); if(e) e.textContent=m; };
+    try{ const r=await cobAnalitza(lg); const o=cobLlegeix(); delete o.img; delete o.ref; o.auto=r;
+      try{ localStorage.setItem(COB_KEY,JSON.stringify(o)); }catch(e){ o.auto.img=null; localStorage.setItem(COB_KEY,JSON.stringify(o)); }
+      COBBUSY=false; pintaCob(); }catch(e){ COBBUSY=false; lg('No s\'ha pogut calcular: '+e.message); } };
+  $('cob-act').onclick=calcula;
+  if((!a||forca)&&navigator.onLine) calcula(); }
 
 // ---------- Obaga / solell, sol i confort del grup ----------
 const DIRNOM={N:'nord',NE:'nord-est',E:'est',SE:'sud-est',S:'sud',SO:'sud-oest',O:'oest',NO:'nord-oest'};
@@ -1125,12 +1145,14 @@ function dibuixaPerfil(E){
 }
 // ---------- Mapa topogràfic ICGC (teselles) ----------
 // Mapes base: es poden activar i desactivar; s'apilen en aquest ordre (el primer, a sota). Per afegir-ne un, una línia aquí.
+const COB_WMS='https://sig.gencat.cat/ows/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=TELCO_COBERTURA_112&STYLES=&SRS=EPSG:3857&FORMAT=image/png&TRANSPARENT=true';
 const IGN=(srv,capa,fmt)=>`https://www.ign.es/wmts/${srv}?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${capa}&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${fmt}`;
 const MAPES=[
   {id:'pnoa',nom:'Ortofoto PNOA (Espanya)',curt:'Ortofoto',url:IGN('pnoa-ma','OI.OrthoimageCoverage','image/jpeg'),zmax:17,attr:'© IGN · PNOA'},
   {id:'ignbase',nom:'Mapa base IGN (Espanya)',curt:'IGN base',url:IGN('ign-base','IGNBaseTodo','image/png'),zmax:17,attr:'© IGN'},
   {id:'mtn',nom:'Topogràfic IGN · MTN (Espanya)',curt:'IGN MTN',url:IGN('mapa-raster','MTN','image/jpeg'),zmax:16,attr:'© IGN · MTN'},
   {id:'icgc',nom:'Topogràfic ICGC (Catalunya)',curt:'ICGC',url:'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/topografic/MON3857NW/{z}/{x}/{y}.png',zmax:16,attr:'© ICGC CC BY 4.0'},
+  {id:'cob112',nom:'Cobertura teòrica del 112 (Catalunya, groc = hi ha cobertura)',curt:'Cobertura 112',wms:COB_WMS+'&WIDTH=256&HEIGHT=256&BBOX={bbox}',url:'',zmax:16,attr:'Cobertura 112 © Generalitat (CTTI)'},
   {id:'strava',nom:'Heatmap de Strava (per on passa la gent)',curt:'Strava',attr:'© Strava (heatmap)',url:'',zmax:12}];
 const TZMAX=16, ZMIN=12, ZMAX=18;
 const MAPES_KEY='petjada-rutes-mapes-on';
@@ -1142,7 +1164,9 @@ function mapesOn(){ let m=null; try{ m=JSON.parse(localStorage.getItem(MAPES_KEY
 function desaMapes(ids){ try{localStorage.setItem(MAPES_KEY,JSON.stringify(ids))}catch(e){} }
 const M={z:15,cx:null,cy:null,follow:true,imgs:new Map(),E:null,ptrs:new Map(),pinch:null};
 function wpx(lat,lon,z){const s=256*2**z, la=rad(lat); return [(lon+180)/360*s,(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*s];}
-function tileUrl(z,x,y,L){return (L||mapesOn()[0]||MAPES[3]).url.replace('{z}',z).replace('{x}',x).replace('{y}',y);}
+function tileUrl(z,x,y,L){ L=L||mapesOn()[0]||MAPES[3];
+  if(L.wms){ const E=20037508.342789244, s=2*E/2**z; return L.wms.replace('{bbox}',[-E+x*s,E-(y+1)*s,-E+(x+1)*s,E-y*s].map(v=>v.toFixed(2)).join(',')); }
+  return L.url.replace('{z}',z).replace('{x}',x).replace('{y}',y);}
 function dibuixaMapa(E){
   if(E) M.E=E; E=M.E; if(!E) return;
   const el=$('tmap'), W=el.clientWidth, H=el.clientHeight; if(!W) return;
