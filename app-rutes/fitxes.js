@@ -4,6 +4,7 @@
 const lib=$('vlib'); if(!lib) return;
 const F0={empresa:'Petjada',guia:(window.CONF&&CONF.guiaNom)||'',gtel:(window.CONF&&CONF.guiaTel)||'',titulacio:'Guia de muntanya',persones:6,preu:50,iva:true,ivaPct:21,
   trobada:'',htrobada:'',nivell:'',
+  puntual:'Si us plau, sigueu puntuals a l\'hora de trobada: l\'aparcament s\'omple de seguida (sobretot els caps de setmana) i, si arribeu tard, potser haureu d\'aparcar lluny. Recomanem arribar-hi 10–15 minuts abans. Si us endarreriu, truqueu al guia.',
   inclou:'Guia de muntanya titulat durant tota l\'activitat\nAssegurança d\'accidents i de responsabilitat civil\nPlanificació de la ruta, plans alternatius i seguiment de la meteo\nFarmaciola i material de seguretat del grup',
   noinclou:'Transport fins al punt de trobada\nMenjar i beguda\nQualsevol servei no indicat a «Inclou»',
   material:'Botes de muntanya o calçat de trekking amb bona sola\nMotxilla de 20–30 l\nRoba per capes: samarreta tècnica, folre polar i jaqueta impermeable i tallavent\nGorra o barret, guants i buff (segons la meteo)\nUlleres de sol i crema solar\nBastons (recomanats)\nDocumentació, targeta sanitària i mòbil carregat',
@@ -15,7 +16,7 @@ if(DIES.length>1) F0.material+='\nFrontal amb piles';
 const fx=()=>{ const o=Object.assign({},F0,RUTA.fitxa||{}); if(DIES.length<2) o.material=String(o.material||'').split('\n').filter(l=>!/^\s*frontal amb piles\s*$/i.test(l)).join('\n'); return o; };
 const camps=[['empresa','Empresa'],['guia','Guia'],['gtel','Telèfon del guia'],['titulacio','Titulació'],['persones','Persones','number'],['preu','Preu per persona (€)','number'],
   ['trobada','Punt de trobada'],['htrobada','Hora de trobada','time'],['nivell','Nivell (buit = automàtic)']];
-const arees=[['inclou','Inclou'],['noinclou','No inclou'],['material','Material personal'],['menjar','Menjar i aigua'],['condicions','Condicions i cancel·lació'],
+const arees=[['puntual','Avís de puntualitat (surt destacat a la fitxa del client)'],['inclou','Inclou'],['noinclou','No inclou'],['material','Material personal'],['menjar','Menjar i aigua'],['condicions','Condicions i cancel·lació'],
   ['c1','Pla C1 · alternativa si no es pot fer la ruta (on, horaris, telèfons, reserves, logística)'],['c2','Pla C2 · segona alternativa'],['notes','Notes per al guia (només a la fitxa tècnica)'],['grup','Material de grup del guia']];
 
 const sec=document.createElement('section'); sec.className='card'; sec.id='fitxes';
@@ -220,6 +221,7 @@ async function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=
   h+=`<div class="kv"><div><span>Trobada</span><b>${esc(o.htrobada||'—')}</b></div><div><span>Sortida a peu</span><b>${esc(d0.d.sortida||'09:00')}</b></div><div><span>Durada aprox.</span><b>${hm0(D.reduce((a,x)=>a+x.h+x.hp,0))}</b></div><div><span>Grup</span><b>fins a ${o.persones} pers.</b></div>
     <div><span>Distància</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>Desnivell</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))} m</b></div><div><span>Temps de marxa</span><b>${hm0(D.reduce((a,x)=>a+x.h,0))}</b></div><div><span>Nivell</span><b>${esc(niv)}</b></div></div>`;
   h+=`<div class="caixa"><b>Punt de trobada:</b> ${esc(o.trobada||'per confirmar')}${o.htrobada?' · a les '+esc(o.htrobada):''} · <a href="${maps}">inici de la ruta al mapa</a> (${ini[0].toFixed(5)}, ${ini[1].toFixed(5)})</div>`;
+  h+=`<div class="caixa" style="border:2px solid #c0392b;background:#fdecea"><b>⏰ Puntualitat:</b> ${esc(String(o.puntual||'').trim()||F0.puntual).replace(/\n/g,'<br>')}</div>`;
   h+=gpxLink(D,false);
   for(const x of D){ h+=`<h2>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${esc(x.d.titol)}</h2><p><b>${dataLlarga(x.data)}</b> · ${f1(x.km)} km · +${Math.round(x.up)} / −${Math.round(x.dn)} m · ${hm0(x.h)} de marxa${x.hp?' + '+hm0(x.hp)+' de parades':''} · punt més alt ${Math.round(x.zmax)} m${x.sol?` · posta de sol ${x.sol.posta}`:''}</p>`;
     const ds=destDe(o,x); h+=await mapaTopo(x,{dest:ds,maxR:IM?0.62:0.8});
