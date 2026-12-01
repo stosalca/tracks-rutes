@@ -1418,7 +1418,22 @@ const SNDST={GR:{c:'#d4201f',nom:'GR',t:'#fff'},PR:{c:'#f2c200',nom:'PR',t:'#1E2
 function classeSender(tg){ const net=tg.network||'';
   const prova=x=>{ const r=String(x||'').toUpperCase().replace(/[\s.\-_]/g,'');
     if(/^GR\d|^GR[A-Z]{0,2}\d/.test(r)||/^E\d+$/.test(r)) return 'GR'; if(/^PR[A-Z]{0,2}\d/.test(r)) return 'PR'; if(/^SL[A-Z]{0,2}\d/.test(r)) return 'SL'; return ''; };
-  return prova(tg.ref)||prova((String(tg.name||'').match(/\b(GR|PR|SL)[\s\-]?[A-Z]{0,2}[\s\-]?\d+/i)||[''])[0].replace(/\s/g,''))||(net==='iwn'||net==='nwn'?'GR':'ALT'); }
+  return prova(tg.ref)||prova((String(tg.name||'').match(/\b(GR|PR|SL)[\s\-]?[A-Z]{0,2}[\s\-]?\d+/i)||[''])[0].replace(/\s/g,''))||'ALT'; }
+// font principal: l'API de Waymarked Trails (llista de senders de la zona i traçat retallat a la zona)
+async function descarregaSendersWMT(S,W,N,E){
+  const R=6378137, mx=lo=>lo*Math.PI/180*R, my=la=>R*Math.log(Math.tan(Math.PI/4+la*Math.PI/360));
+  const bb=[mx(W),my(S),mx(E),my(N)].map(v=>Math.round(v)).join(','), API='https://hiking.waymarkedtrails.org/api/v1/';
+  const r1=await fetchT(API+'list/by_area?bbox='+bb+'&limit=100',30000); if(!r1.ok) throw 0;
+  const ll=(await r1.json()).results||[]; const rels=[];
+  for(let i=0;i<ll.length;i+=40){ const tr=ll.slice(i,i+40);
+    const r2=await fetchT(API+'list/segments?bbox='+bb+'&relations='+tr.map(x=>x.id).join(','),30000); if(!r2.ok) throw 0;
+    const fc=await r2.json(), geo={};
+    for(const f of fc.features||[]){ const g=f.geometry||{}, ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+      (geo[f.id]=geo[f.id]||[]).push(...ls.map(l=>l.map(([x,y])=>[+((2*Math.atan(Math.exp(y/R))-Math.PI/2)*180/Math.PI).toFixed(6),+(x/R*180/Math.PI).toFixed(6)]))); }
+    for(const x of tr){ if(!geo[x.id]) continue; const net={INT:'iwn',NAT:'nwn',REG:'rwn',LOC:'lwn'}[x.group]||'';
+      rels.push({k:classeSender({ref:x.ref,name:x.name,network:net}),ref:x.ref||'',nom:x.name||'',ls:geo[x.id]}); } }
+  return {font:'Waymarked Trails',rels};
+}
 // demana a Overpass les relacions de senders de la zona i les vies que en formen part (retallades a la zona)
 async function descarregaSenders(S,W,N,E){
   const q=`[out:json][timeout:60];rel["route"~"^(hiking|foot)$"](${S},${W},${N},${E})->.r;.r out body;way(r.r)(${S},${W},${N},${E});out geom;`;
@@ -1439,13 +1454,13 @@ async function carregaSenders(forcar){
   if(!('caches' in window)) return; const c=await caches.open(TILE_CACHE);
   let r=forcar?null:await c.match(SND_KEY);
   if(!r){ if(!navigator.onLine) return;
-    try{ const [S,W,N,E]=bboxRutes(); const d=await descarregaSenders(S,W,N,E); d.desat=new Date().toISOString();
+    try{ const [S,W,N,E]=bboxRutes(); let d; try{ d=await descarregaSendersWMT(S,W,N,E); }catch(e){ d=await descarregaSenders(S,W,N,E); } d.desat=new Date().toISOString();
       await c.put(SND_KEY,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}})); r=await c.match(SND_KEY); }catch(e){ return; } }
   try{ const d=await r.json(); SND.rels=preparaSenders(d); pintaSndLleg(); dibuixaMapa(); }catch(e){}
 }
 function pintaSndLleg(){ const el=$('snd-estat'); if(!el||!SND.rels) return; const n={};
   SND.rels.forEach(r=>{ (n[r.k]=n[r.k]||new Set()).add(r.ref||r.nom); });
-  el.textContent=SND.rels.length?'A la zona: '+['GR','PR','SL'].filter(k=>n[k]).map(k=>[...n[k]].filter(Boolean).join(', ')).join(' · ')+(n.ALT?` · ${n.ALT.size} senders locals sense codi`:''):'No hi ha senders homologats a la zona de la ruta (segons OSM).'; }
+  el.textContent=SND.rels.length?'A la zona: '+['GR','PR','SL'].filter(k=>n[k]).map(k=>[...n[k]].filter(Boolean).join(', ')).join(' · ')+(n.ALT?` · i ${n.ALT.size} altres itineraris senyalitzats no homologats (en gris)`:''):'No hi ha senders homologats a la zona de la ruta (segons OSM).'; }
 // dibuixa els senders: línia blanca amb traços del color de la marca (com la pintura dels senders) i el codi a sobre
 function dibuixaSenders(x0,y0,W,H,P){
   if(!SND.on||!SND.rels) return '';

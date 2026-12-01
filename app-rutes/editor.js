@@ -138,7 +138,7 @@ async function carregaCamins(force,bx){ if(G.carregant) return; let S,W,N,E;
   G.carregant=true;
   try{ log('Model del terreny…'); try{ await C.carregaDEM(S,W,N,E,m=>log(m)); G.dem=true; }catch(e){ G.dem=false; }
     log('Camins d\'OpenStreetMap…'); const nous=await C.camins(S,W,N,E,m=>log(m)); G.totes=(G.totes||[]).concat(nous); G.pois=(G.pois||[]).concat(nous.pois||[]); G.caixes=(G.caixes||[]).concat([[S,W,N,E]]);
-    if(typeof descarregaSenders==='function') descarregaSenders(S,W,N,E).then(d=>{ G.snd=(G.snd||[]).concat(d.rels); dibuixa(); }).catch(()=>{});
+    if(typeof descarregaSendersWMT==='function') descarregaSendersWMT(S,W,N,E).catch(()=>descarregaSenders(S,W,N,E)).then(d=>{ G.snd=(G.snd||[]).concat(d.rels); dibuixa(); }).catch(()=>{});
     const ways=G.totes, g=C.nouGraf(), Z=14; for(const w of ways){ let pv=-1; for(let k=0;k<w.g.length;k+=2){ const s=256/w.ext, [la,lo]=C.unwpx(w.g[k]*s,w.g[k+1]*s,Z); const v=C.node(g,w.g[k]+','+w.g[k+1],la,lo); if(pv>=0) C.aresta(g,pv,v,w.t); pv=v; } }
     // extrems solts: s'uneixen amb el node més proper a menys de 12 m
     const Cc=0.0003, cell=new Map(); g.ll.forEach((p,i)=>{ const k=Math.floor(p[0]/Cc)+','+Math.floor(p[1]/Cc); (cell.get(k)||cell.set(k,[]).get(k)).push(i); });
