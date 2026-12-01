@@ -123,6 +123,28 @@ const $=id=>document.getElementById(id);
 function set(id,html){$(id).innerHTML=html}
 
 // ---------- Pintar ----------
+// ---------- cap on mirem: brúixola del mòbil (o, si no n'hi ha, la direcció de marxa del GPS) ----------
+const RUMB={bru:null,tsB:0,gps:null,tsG:0,ok:false};
+function rumbActual(){ const t=Date.now(); if(RUMB.bru!=null&&t-RUMB.tsB<4000) return Math.round(RUMB.bru); if(RUMB.gps!=null&&t-RUMB.tsG<20000) return Math.round(RUMB.gps); return null; }
+function suau(vell,nou,k){ if(vell==null) return nou; let d=((nou-vell+540)%360)-180; return (vell+d*k+360)%360; }
+function onBru(e){ let h=null;
+  if(e.webkitCompassHeading!=null&&!isNaN(e.webkitCompassHeading)) h=e.webkitCompassHeading; // iPhone: ja és el rumb respecte del nord
+  else if(e.absolute&&e.alpha!=null) h=360-e.alpha; // Android: alpha absoluta, en sentit antihorari
+  if(h==null) return; h=(h+((screen.orientation&&screen.orientation.angle)||window.orientation||0)+360)%360;
+  RUMB.bru=suau(RUMB.bru,h,0.25); RUMB.tsB=Date.now(); posaRumb(); }
+let RUMB_PINT=0;
+function posaRumb(){ const t=Date.now(); if(t-RUMB_PINT<120) return; RUMB_PINT=t; const h=rumbActual(), f=document.getElementById('jo-fl'), c=document.getElementById('jo-con');
+  if(h==null) return; if(!f){ if(typeof dibuixaMapa==='function'&&lastFix&&!prova) try{ dibuixaMapa(); }catch(e){} return; }
+  f.setAttribute('transform','rotate('+h+')'); if(c){ c.setAttribute('transform','rotate('+h+')'); c.setAttribute('opacity','.16'); } }
+let RUMB_ESC=false;
+function bruixolaOn(){ if(!RUMB_ESC){ RUMB_ESC=true; if('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute',onBru,true); window.addEventListener('deviceorientation',onBru,true); }
+  if(RUMB.ok) return;
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){ // iPhone: cal permís, i només es pot demanar en tocar la pantalla
+    DeviceOrientationEvent.requestPermission().then(r=>{ if(r==='granted') RUMB.ok=true; }).catch(()=>{}); }
+  else RUMB.ok=true; }
+// a l'iPhone el permís de la brúixola només es pot demanar en tocar: es demana al primer toc a la pantalla
+document.addEventListener('click',function pr(){ bruixolaOn(); if(RUMB.ok) document.removeEventListener('click',pr,true); },true);
+
 // ---------- posició real i fora de ruta ----------
 const FORA_M=45;
 function gpsBo(){ return lastFix&&!prova&&lastFix.acc<=100&&Date.now()-lastFix.ts<3*60e3; }
@@ -1215,7 +1237,9 @@ function dibuixaMapa(E){
   const real=!PRINT&&gpsBo(), Fm=real?foraRuta(E):null;
   if(Fm){ const [a,b]=P(lastFix.lat,lastFix.lon); g+=`<line x1="${a}" y1="${b}" x2="${cx}" y2="${cy}" stroke="#fff" stroke-width="6" opacity=".8"/><line x1="${a}" y1="${b}" x2="${cx}" y2="${cy}" stroke="#1f6fb2" stroke-width="3" stroke-dasharray="7 5"/>`; }
   if(!PRINT&&(!real||Fm)) g+=`<circle cx="${cx}" cy="${cy}" r="${real?6:9}" fill="#C8553D" stroke="#fff" stroke-width="${real?2.5:3}"/>`;
-  if(lastFix&&!prova&&!PRINT){const [a,b]=P(lastFix.lat,lastFix.lon), vell=!gpsBo(); g+=`<circle cx="${a}" cy="${b}" r="${Math.max(10,Math.min(150,lastFix.acc/mpp))}" fill="#1f6fb2" opacity="${vell?.08:.18}"/><circle cx="${a}" cy="${b}" r="9" fill="${vell?'#8da9c0':'#1f6fb2'}" stroke="#fff" stroke-width="3.5"/>`;}
+  if(lastFix&&!prova&&!PRINT){const [a,b]=P(lastFix.lat,lastFix.lon), vell=!gpsBo(), h=rumbActual(); g+=`<circle cx="${a}" cy="${b}" r="${Math.max(10,Math.min(150,lastFix.acc/mpp))}" fill="#1f6fb2" opacity="${vell?.08:.18}"/>`+
+    `<g id="jo" transform="translate(${a},${b})"><path id="jo-con" d="M0,0 L-26,-62 A67,67 0 0,1 26,-62 Z" fill="#1f6fb2" opacity="${h==null?0:.16}" transform="rotate(${h||0})"/><circle r="14" fill="#fff" stroke="#1f6fb2" stroke-width="1"/>`+
+    (h==null?`<circle r="8.5" fill="${vell?'#8da9c0':'#1f6fb2'}"/>`:`<path id="jo-fl" d="M0,-16 L11,12 L0,6 L-11,12 Z" fill="${vell?'#8da9c0':'#1f6fb2'}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" transform="rotate(${h})"/>`)+`</g>`;}
   const bar=[50,100,200,500,1000,2000].find(m=>m/mpp>=70)||2000;
   g+=`<line x1="10" x2="${10+bar/mpp}" y1="${H-24}" y2="${H-24}" stroke="#1E2A2E" stroke-width="3"/><text x="10" y="${H-29}" font-size="12" font-weight="700" fill="#1E2A2E" paint-order="stroke" stroke="#fff" stroke-width="3">${bar>=1000?bar/1000+' km':bar+' m'}</text>`;
   const sv=$('tover'); sv.setAttribute('viewBox',`0 0 ${W} ${H}`); sv.innerHTML=g;
@@ -1465,7 +1489,8 @@ $('b-desc').onclick=async()=>{
 
 // ---------- GPS ----------
 function onFix(p){
-  const c=p.coords; lastFix={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude,ts:p.timestamp}; try{pinta112()}catch(e){}
+  const c=p.coords; lastFix={lat:c.latitude,lon:c.longitude,acc:c.accuracy,alt:c.altitude,ts:p.timestamp};
+  if(c.heading!=null&&!isNaN(c.heading)&&(c.speed||0)>0.6){ RUMB.gps=suau(RUMB.gps,c.heading,0.5); RUMB.tsG=Date.now(); } try{pinta112()}catch(e){}
   $('prec').hidden=false; $('prec').textContent='± '+Math.round(c.accuracy)+' m';
   $('gps').className='pill ok'; $('gps').textContent='GPS actiu';
   if(prova) return;
@@ -1522,6 +1547,7 @@ function aplicaB(q){
 function onErr(e){ $('gps').className='pill ko'; $('gps').textContent=e.code===1?'Permís de GPS denegat':'Sense senyal GPS'; }
 function gpsOn(){
   if(!('geolocation' in navigator)){onErr({code:2});return}
+  bruixolaOn();
   if(gpsWatch!=null) return;
   $('gps').className='pill av'; $('gps').textContent='Buscant GPS…';
   gpsWatch=navigator.geolocation.watchPosition(onFix,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
