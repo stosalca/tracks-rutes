@@ -133,6 +133,7 @@ details.det.act summary{color:var(--ter)}
 .capes input[type=checkbox]{width:20px;height:20px;accent-color:var(--ter)}
 .lleg{font-weight:500;color:var(--gris);font-size:12px;display:inline-flex;align-items:center;gap:4px}
 .lleg i{display:inline-block;width:18px;border-top:3px dashed;margin-left:6px}
+.lleg i.snd{border-top-width:4px;background:#fff;outline:1px solid #ccc}
 #tosm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .vess{border-left:6px solid var(--vc,#3d6c86)}
 .vtxt{font-size:15px;line-height:1.45}
@@ -281,6 +282,8 @@ img,svg,iframe,video{max-width:100%}
       <label><input type="checkbox" id="c-pb" checked> Plans B <span class="lleg"><i style="border-color:#C55A11;border-top-style:dashed"></i>taronja discontinu</span></label>
       <div class="pbchips" id="c-pbs"></div>
       <label><input type="checkbox" id="c-osm" checked> Camins OSM <span class="lleg"><i style="border-color:#d0342c"></i>corriol <i style="border-color:#8b5a2b"></i>pista</span></label>
+      <label><input type="checkbox" id="c-snd" checked> Senders homologats <span class="lleg"><i class="snd" style="border-color:#d4201f"></i>GR <i class="snd" style="border-color:#f2c200"></i>PR <i class="snd" style="border-color:#1e9e3a"></i>SL</span></label>
+      <span class="nota" id="snd-estat"></span>
  <details class="mapes"><summary>Mapes i capes (toca per triar)</summary><div id="c-mapes"></div><div id="c-strava"></div><p class="nota">Pots activar-ne més d'un: s'apilen (el de dalt de la llista, a sobre). La descàrrega sense cobertura baixa els mapes activats.</p></details>
       <label>Opacitat del mapa <input type="range" id="c-op" min="0" max="100" step="10" value="100"> <span id="c-opv">100 %</span></label>
       <label>Opacitat del pla A <input type="range" id="c-opa" min="10" max="100" step="10" value="100"> <span id="c-opav">100 %</span></label>

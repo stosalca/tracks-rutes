@@ -1182,7 +1182,6 @@ const MAPES=[
   {id:'mtn',nom:'Topogràfic IGN · MTN (Espanya)',curt:'IGN MTN',url:IGN('mapa-raster','MTN','image/jpeg'),zmax:16,attr:'© IGN · MTN'},
   {id:'icgc',nom:'Topogràfic ICGC (Catalunya)',curt:'ICGC',url:'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/topografic/MON3857NW/{z}/{x}/{y}.png',zmax:16,attr:'© ICGC CC BY 4.0'},
   {id:'cob112',nom:'Cobertura teòrica del 112 (Catalunya, groc = hi ha cobertura)',curt:'Cobertura 112',wms:COB_WMS+'&WIDTH=256&HEIGHT=256&BBOX={bbox}',url:'',zmax:16,attr:'Cobertura 112 © Generalitat (CTTI)'},
-  {id:'senders',nom:'Senders senyalitzats GR · PR · SL (Waymarked Trails)',curt:'GR/PR/SL',url:'https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',zmax:16,attr:'Senders © Waymarked Trails · OSM'},
   {id:'strava',nom:'Heatmap de Strava (per on passa la gent)',curt:'Strava',attr:'© Strava (heatmap)',url:'',zmax:12}];
 const TZMAX=16, ZMIN=12, ZMAX=18;
 const MAPES_KEY='petjada-rutes-mapes-on';
@@ -1411,9 +1410,67 @@ async function carregaOSM(forcar){
     dibuixaMapa();
   }catch(e){ $('osm-estat').textContent='Error llegint els camins OSM.'; }
 }
+
+// ---------- Senders homologats GR · PR · SL (relacions route=hiking d'OSM, amb els colors de les marques FEDME) ----------
+const SND_KEY='https://petjada.local/osm-senders-'+RUTA.id+'.json';
+const SND={rels:null,on:true};
+const SNDST={GR:{c:'#d4201f',nom:'GR',t:'#fff'},PR:{c:'#f2c200',nom:'PR',t:'#1E2A2E'},SL:{c:'#1e9e3a',nom:'SL',t:'#fff'},ALT:{c:'#6b6b6b',nom:'altres',t:'#fff'}};
+function classeSender(tg){ const net=tg.network||'';
+  const prova=x=>{ const r=String(x||'').toUpperCase().replace(/[\s.\-_]/g,'');
+    if(/^GR\d|^GR[A-Z]{0,2}\d/.test(r)||/^E\d+$/.test(r)) return 'GR'; if(/^PR[A-Z]{0,2}\d/.test(r)) return 'PR'; if(/^SL[A-Z]{0,2}\d/.test(r)) return 'SL'; return ''; };
+  return prova(tg.ref)||prova((String(tg.name||'').match(/\b(GR|PR|SL)[\s\-]?[A-Z]{0,2}[\s\-]?\d+/i)||[''])[0].replace(/\s/g,''))||(net==='iwn'||net==='nwn'?'GR':'ALT'); }
+// demana a Overpass les relacions de senders de la zona i les vies que en formen part (retallades a la zona)
+async function descarregaSenders(S,W,N,E){
+  const q=`[out:json][timeout:60];rel["route"~"^(hiking|foot)$"](${S},${W},${N},${E})->.r;.r out body;way(r.r)(${S},${W},${N},${E});out geom;`;
+  for(const u of OVERPASS){
+    try{ const res=await fetchT(u+'?data='+encodeURIComponent(q),120000); if(!res.ok) throw 0;
+      const j=await res.json(), geo={}, rels=[];
+      for(const el of j.elements||[]) if(el.type==='way'&&el.geometry) geo[el.id]=el.geometry.map(g=>[+g.lat.toFixed(6),+g.lon.toFixed(6)]);
+      for(const el of j.elements||[]){ if(el.type!=='relation') continue; const tg=el.tags||{};
+        const ls=(el.members||[]).filter(m=>m.type==='way'&&geo[m.ref]).map(m=>geo[m.ref]); if(!ls.length) continue;
+        rels.push({k:classeSender(tg),ref:tg.ref||'',nom:tg.name||'',ls}); }
+      return {font:'Overpass',rels};
+    }catch(e){} }
+  throw new Error('overpass');
+}
+function preparaSenders(d){ const ord={ALT:0,SL:1,PR:2,GR:3};
+  return d.rels.map(r=>({k:r.k,ref:r.ref,nom:r.nom,ws:r.ls.map(l=>{ const xy=[]; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [la,lo] of l){ const [x,y]=wpx(la,lo,0); xy.push(x,y); x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);} return {xy,bb:[x0,y0,x1,y1]}; })})).sort((a,b)=>ord[a.k]-ord[b.k]); }
+async function carregaSenders(forcar){
+  if(!('caches' in window)) return; const c=await caches.open(TILE_CACHE);
+  let r=forcar?null:await c.match(SND_KEY);
+  if(!r){ if(!navigator.onLine) return;
+    try{ const [S,W,N,E]=bboxRutes(); const d=await descarregaSenders(S,W,N,E); d.desat=new Date().toISOString();
+      await c.put(SND_KEY,new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}})); r=await c.match(SND_KEY); }catch(e){ return; } }
+  try{ const d=await r.json(); SND.rels=preparaSenders(d); pintaSndLleg(); dibuixaMapa(); }catch(e){}
+}
+function pintaSndLleg(){ const el=$('snd-estat'); if(!el||!SND.rels) return; const n={};
+  SND.rels.forEach(r=>{ (n[r.k]=n[r.k]||new Set()).add(r.ref||r.nom); });
+  el.textContent=SND.rels.length?'A la zona: '+['GR','PR','SL'].filter(k=>n[k]).map(k=>[...n[k]].filter(Boolean).join(', ')).join(' · ')+(n.ALT?` · ${n.ALT.size} senders locals sense codi`:''):'No hi ha senders homologats a la zona de la ruta (segons OSM).'; }
+// dibuixa els senders: línia blanca amb traços del color de la marca (com la pintura dels senders) i el codi a sobre
+function dibuixaSenders(x0,y0,W,H,P){
+  if(!SND.on||!SND.rels) return '';
+  const f=2**M.z, m=20, bx0=(x0-m)/f, by0=(y0-m)/f, bx1=(x0+W+m)/f, by1=(y0+H+m)/f, amp=M.z>=16?1.2:M.z<=13?0.75:1;
+  let g='', et='', posats=[];
+  for(const r of SND.rels){ const st=SNDST[r.k]; let d='', millor=null, lm=0;
+    for(const w of r.ws){ const b=w.bb; if(b[2]<bx0||b[0]>bx1||b[3]<by0||b[1]>by1) continue;
+      let dd='M', L=0, px=null, py=null;
+      for(let i=0;i<w.xy.length;i+=2){ const x=w.xy[i]*f-x0, y=w.xy[i+1]*f-y0; dd+=(i?'L':'')+x.toFixed(1)+','+y.toFixed(1); if(px!=null) L+=Math.hypot(x-px,y-py); px=x; py=y; }
+      d+=dd; if(L>lm){ lm=L; millor=w; } }
+    if(!d) continue;
+    g+=`<path d="${d}" fill="none" stroke="#1E2A2E" stroke-opacity=".35" stroke-width="${7.5*amp}" stroke-linejoin="round" stroke-linecap="round"/>`+
+       `<path d="${d}" fill="none" stroke="#fff" stroke-width="${6*amp}" stroke-linejoin="round" stroke-linecap="round"/>`+
+       `<path d="${d}" fill="none" stroke="${st.c}" stroke-width="${4*amp}" stroke-dasharray="${10*amp} ${7*amp}" stroke-linejoin="round"/>`;
+    const lab=r.ref||(r.k==='ALT'?'':r.nom); if(!lab||!millor||M.z<13) continue;
+    const n=millor.xy.length/2, i=2*Math.floor(n/2), x=millor.xy[i]*f-x0, y=millor.xy[i+1]*f-y0;
+    if(x<10||y<10||x>W-10||y>H-10||posats.some(([a,b])=>Math.abs(a-x)<70&&Math.abs(b-y)<22)) continue; posats.push([x,y]);
+    const w=7+lab.length*6.4;
+    et+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="${-w/2}" y="-9" width="${w}" height="18" rx="4" fill="${st.c}" stroke="#fff" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="${st.t}">${esc(lab)}</text></g>`;
+  }
+  return g+et;
+}
 function dibuixaOSM(x0,y0,W,H){
   const sv=$('tosm'); sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  if(!OSM.on||!OSM.ways){ sv.innerHTML=''; return; }
+  if(!OSM.on||!OSM.ways){ sv.innerHTML=dibuixaSenders(x0,y0,W,H); return; }
   const f=2**M.z, m=20, ds=['','','','',''];
   const bx0=(x0-m)/f, by0=(y0-m)/f, bx1=(x0+W+m)/f, by1=(y0+H+m)/f;
   for(const w of OSM.ways){
@@ -1428,7 +1485,7 @@ function dibuixaOSM(x0,y0,W,H){
     if(s.cw){ g+=`<path d="${ds[t]}" fill="none" stroke="${s.c}" stroke-width="${s.w*amp}" stroke-linecap="round" stroke-linejoin="round"/><path d="${ds[t]}" fill="none" stroke="${s.cw}" stroke-width="${s.iw*amp}" stroke-linecap="round" stroke-linejoin="round"/>`; }
     else g+=`<path d="${ds[t]}" fill="none" stroke="#fff" stroke-width="${(s.w+2)*amp}" stroke-opacity=".7" stroke-linejoin="round"/><path d="${ds[t]}" fill="none" stroke="${s.c}" stroke-width="${s.w*amp}" stroke-dasharray="${s.d}" stroke-linejoin="round"/>`;
   });
-  sv.innerHTML=g;
+  sv.innerHTML=g+dibuixaSenders(x0,y0,W,H);
 }
 (function(){
   { const el=$('c-mapes'), on=mapesOn().map(L=>L.id);
@@ -1436,13 +1493,14 @@ function dibuixaOSM(x0,y0,W,H){
     el.querySelectorAll('input').forEach(i=>i.onchange=()=>{ let ids=[...el.querySelectorAll('input:checked')].map(x=>x.value);
       if(!ids.length){ i.checked=true; ids=[i.value]; }
       desaMapes(ids); for(const [k,img] of M.imgs){ img.remove(); } M.imgs.clear(); dibuixaMapa(); estatMapes(); }); } pintaStrava();
-  try{ const c=JSON.parse(localStorage.getItem('petjada-rutes-capes')||'{}'); if(c.osm===false) OSM.on=false; if(c.pb===false) M.pb=false; if(c.op!=null) $('c-op').value=c.op; if(c.opa!=null) $('c-opa').value=c.opa; }catch(e){}
-  const desa=()=>{try{localStorage.setItem('petjada-rutes-capes',JSON.stringify({osm:OSM.on,pb:M.pb!==false,op:+$('c-op').value,opa:+$('c-opa').value}))}catch(e){}};
+  try{ const c=JSON.parse(localStorage.getItem('petjada-rutes-capes')||'{}'); if(c.osm===false) OSM.on=false; if(c.snd===false) SND.on=false; if(c.pb===false) M.pb=false; if(c.op!=null) $('c-op').value=c.op; if(c.opa!=null) $('c-opa').value=c.opa; }catch(e){}
+  const desa=()=>{try{localStorage.setItem('petjada-rutes-capes',JSON.stringify({osm:OSM.on,snd:SND.on,pb:M.pb!==false,op:+$('c-op').value,opa:+$('c-opa').value}))}catch(e){}};
   const op=()=>{ $('tiles').style.opacity=$('c-op').value/100; $('c-opv').textContent=$('c-op').value+' %'; };
   $('c-osm').checked=OSM.on; op();
   $('c-pb').checked=M.pb!==false; $('c-pb').onchange=()=>{M.pb=$('c-pb').checked; desa(); pintaPbChips(); dibuixaMapa();};
   pintaPbChips();
   $('c-osm').onchange=()=>{OSM.on=$('c-osm').checked; desa(); dibuixaMapa();};
+  $('c-snd').checked=SND.on; $('c-snd').onchange=()=>{SND.on=$('c-snd').checked; desa(); dibuixaMapa();};
   $('c-op').oninput=()=>{op(); desa();};
   const opa=()=>{ M.opa=$('c-opa').value/100; $('c-opav').textContent=$('c-opa').value+' %'; }; opa();
   $('c-opa').oninput=()=>{opa(); desa(); dibuixaMapa();};
@@ -1485,7 +1543,7 @@ $('b-desc').onclick=async()=>{
     }catch(e){ err++; }
     fet++; pinta(); } };
   await Promise.all([worker(),worker(),worker(),worker()]);
-  await carregaOSM(true);
+  await carregaOSM(true); await carregaSenders(true);
   delete b.dataset.on;
   $('desc-txt').textContent= err?`Fet, però ${err} teselles han fallat: torna-ho a provar amb bona connexió.`:'Mapes desats: ja pots fer servir el mapa sense cobertura.';
   estatMapes();
@@ -1603,7 +1661,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 setInterval(()=>{$('rellotge').textContent=rel(new Date()); if(R) render();},20000);
 $('rellotge').textContent=rel(new Date());
 
-R=prepara(dia); pintaParades(); pintaGuioTots(); pintaFlora(); render(); estatMapes(); carregaOSM(false); carregaMeteo(false);
+R=prepara(dia); pintaParades(); pintaGuioTots(); pintaFlora(); render(); estatMapes(); carregaOSM(false); carregaSenders(false); carregaMeteo(false);
 $('b-met').onclick=()=>carregaMeteo(true);
 if(st.gps) gpsOn();
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{});

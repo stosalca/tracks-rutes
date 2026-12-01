@@ -20,7 +20,7 @@ main.innerHTML=`<section class="card"><div class="botons" style="margin-bottom:8
   <div id="ed-mapa"><div id="ed-tiles"></div><svg id="ed-svg"></svg>
     <div class="ed-zoom"><button class="btn s" id="ed-zi">+</button><button class="btn s" id="ed-zo">−</button><button class="btn s" id="ed-zc" title="Centrar la ruta">⌖</button></div>
     <div id="ed-avis"></div></div>
-  <div class="botons" style="margin-top:6px"><label class="chk" style="flex:1"><input type="checkbox" id="ed-segui" checked> Seguir els camins (OpenStreetMap)</label><label class="chk" style="flex:1"><input type="checkbox" id="ed-osm" checked> Veure els camins</label></div>
+  <div class="botons" style="margin-top:6px"><label class="chk" style="flex:1"><input type="checkbox" id="ed-segui" checked> Seguir els camins (OpenStreetMap)</label><label class="chk" style="flex:1"><input type="checkbox" id="ed-osm" checked> Veure els camins</label><label class="chk" style="flex:1"><input type="checkbox" id="ed-snd" checked> Senders GR · PR · SL</label></div>
   <details style="margin-top:6px"><summary><b>Mapes de fons i capes</b> <span class="nota">(toca per triar; el de dalt de la llista, a sobre)</span></summary><div id="ed-capes" class="mapes-tria"></div></details>
   <div class="botons" style="margin-top:6px"><button class="btn s" id="ed-carrega">Carregar els camins d'aquesta zona</button></div>
   <div id="ed-info" class="sub"></div>
@@ -123,7 +123,7 @@ function eines(k){ const o=capaObj();
 $('ed-desfer').onclick=()=>{ const h=hist.pop(); if(!h) return; const s=JSON.parse(h); const i=R0.dies.findIndex(d=>d.key===s.dia); R0.dies[i]=s.d; dia=s.dia; capa=s.capa; tall=null; prev=null;
   if(!capaObj()||(capa!=='A'&&!capaObj().obj)) capa='A'; pintaCapes(); pintaEines(); dibuixa(); };
 $('ed-descarta').onclick=()=>{ if(canvis&&!confirm('Descartar tots els canvis sense desar?')) return; R0=null; avis(''); log(''); obre(); };
-$('ed-segui').onchange=()=>{}; $('ed-osm').onchange=()=>dibuixa();
+$('ed-segui').onchange=()=>{}; $('ed-osm').onchange=()=>dibuixa(); $('ed-snd').onchange=()=>dibuixa();
 
 // ---------- camins d'OpenStreetMap i model del terreny ----------
 function vistaBbox(){ const el=$('ed-mapa'), W=el.clientWidth||360, H=el.clientHeight||420, a=unw(M.cx-W/2,M.cy-H/2,M.z), b=unw(M.cx+W/2,M.cy+H/2,M.z); return [b[0],a[1],a[0],b[1]]; }
@@ -138,6 +138,7 @@ async function carregaCamins(force,bx){ if(G.carregant) return; let S,W,N,E;
   G.carregant=true;
   try{ log('Model del terreny…'); try{ await C.carregaDEM(S,W,N,E,m=>log(m)); G.dem=true; }catch(e){ G.dem=false; }
     log('Camins d\'OpenStreetMap…'); const nous=await C.camins(S,W,N,E,m=>log(m)); G.totes=(G.totes||[]).concat(nous); G.pois=(G.pois||[]).concat(nous.pois||[]); G.caixes=(G.caixes||[]).concat([[S,W,N,E]]);
+    if(typeof descarregaSenders==='function') descarregaSenders(S,W,N,E).then(d=>{ G.snd=(G.snd||[]).concat(d.rels); dibuixa(); }).catch(()=>{});
     const ways=G.totes, g=C.nouGraf(), Z=14; for(const w of ways){ let pv=-1; for(let k=0;k<w.g.length;k+=2){ const s=256/w.ext, [la,lo]=C.unwpx(w.g[k]*s,w.g[k+1]*s,Z); const v=C.node(g,w.g[k]+','+w.g[k+1],la,lo); if(pv>=0) C.aresta(g,pv,v,w.t); pv=v; } }
     // extrems solts: s'uneixen amb el node més proper a menys de 12 m
     const Cc=0.0003, cell=new Map(); g.ll.forEach((p,i)=>{ const k=Math.floor(p[0]/Cc)+','+Math.floor(p[1]/Cc); (cell.get(k)||cell.set(k,[]).get(k)).push(i); });
@@ -211,6 +212,14 @@ function dibuixa(){ if(main.hidden||!R0) return; const el=$('ed-mapa'), W=el.cli
   const pl=(p,stl)=>p.length>1?`<polyline points="${p.map(q=>P(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke-linejoin="round" stroke-linecap="round" ${stl}/>`:'';
   let g='';
   if($('ed-osm').checked&&G.ways&&z>=13) for(const w of G.ways){ const q=w.p.map(P); if(!q.some(dentre)) continue; g+=`<polyline points="${q.map(v=>v[0].toFixed(1)+','+v[1].toFixed(1)).join(' ')}" fill="none" stroke="${w.t>=3?'#d0021b':w.t===2?'#8b5a2b':'#888'}" stroke-width="${w.t>=3?1.6:2}" stroke-dasharray="${w.t>=3?'4 3':''}" opacity=".8"/>`; }
+  if($('ed-snd').checked&&G.snd&&typeof SNDST!=='undefined'){ const ord={ALT:0,SL:1,PR:2,GR:3}, posats=[]; let et='';
+    G.snd.slice().sort((a,b)=>ord[a.k]-ord[b.k]).forEach(r=>{ const st=SNDST[r.k]; let lm=0, mi=null;
+      r.ls.forEach(l=>{ const q=l.map(P); if(!q.some(dentre)) return; const pts=q.map(v=>v[0].toFixed(1)+','+v[1].toFixed(1)).join(' ');
+        g+=`<polyline points="${pts}" fill="none" stroke="#1E2A2E" stroke-opacity=".35" stroke-width="7.5" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${st.c}" stroke-width="4" stroke-dasharray="10 7" stroke-linejoin="round"/>`;
+        if(q.length>lm){ lm=q.length; mi=q[Math.floor(q.length/2)]; } });
+      const lab=r.ref; if(lab&&mi&&z>=13&&dentre(mi)&&!posats.some(([a,b])=>Math.abs(a-mi[0])<70&&Math.abs(b-mi[1])<22)){ posats.push(mi); const w=7+lab.length*6.4;
+        et+=`<g transform="translate(${mi[0].toFixed(1)},${mi[1].toFixed(1)})"><rect x="${-w/2}" y="-9" width="${w}" height="18" rx="4" fill="${st.c}" stroke="#fff" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="${st.t}">${esc(lab)}</text></g>`; } });
+    g+=et; }
   const d=D(), o=capaObj();
   d.aplus.forEach(b=>{ const on=o.tipus==='AP'&&o.obj===b; g+=pl(b.pts,`stroke="#2e8b57" stroke-width="${on?5:3}" stroke-dasharray="${on?'':'2 6'}" opacity="${on?1:.8}"`); });
   d.plansb.forEach(b=>{ const on=o.tipus==='B'&&o.obj===b; g+=pl(b.pts,`stroke="#C55A11" stroke-width="${on?5:3}" stroke-dasharray="${on?'':'7 5'}" opacity="${on?1:.8}"`); });
