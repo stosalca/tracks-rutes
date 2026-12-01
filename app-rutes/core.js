@@ -550,6 +550,7 @@ async function sincronitzaPublicades(){
     if(amagades().some(x=>x.id===e.id)) continue;
     const loc=carregaRuta(e.id);
     if(loc&&loc.actualitzat===e.actualitzat) continue;
+    if(loc&&loc.editada) continue; // editada al mòbil: no se sobreescriu
     try{ const r=await (await fetchT('rutes/'+e.fitxer+'?v='+encodeURIComponent(e.actualitzat),30000,{cache:'no-store'})).json();
       r.publicada=true; r.actualitzat=e.actualitzat;
       if(loc&&loc.nomLocal){ r.nom=loc.nomLocal; r.nomLocal=loc.nomLocal; } if(loc&&loc.repo) r.repo=loc.repo; if(loc&&loc.fitxa) r.fitxa=loc.fitxa;
@@ -711,7 +712,7 @@ window.arrencaApp=function(){
   $('nom-ruta').textContent=r.nom; document.title='Petjada · '+r.nom;
   $('tabs-dies').innerHTML=r.dies.length>1?DIES.map(k=>`<button data-d="${k}">${esc(RUTES[k].curt)}</button>`).join(''):'';
   const s=document.createElement('script'); s.src='app.js';
-  s.onload=()=>['activitat.js','fitxes.js'].forEach(f=>{ const x=document.createElement('script'); x.src=f; document.body.appendChild(x); });
+  s.onload=()=>['activitat.js','fitxes.js','editor.js'].forEach(f=>{ const x=document.createElement('script'); x.src=f; document.body.appendChild(x); });
   document.body.appendChild(s);
 };
 // per a les proves
