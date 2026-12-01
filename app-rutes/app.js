@@ -1210,7 +1210,7 @@ function dibuixaMapa(E){
     img.style.zIndex=li+1; if(L.id==='strava'){ img.style.mixBlendMode='multiply'; } else if(li>0) img.style.opacity=.85;
     img.style.left=(tx*ts-x0)+'px'; img.style.top=(ty*ts-y0)+'px'; img.style.width=img.style.height=ts+'px';
   } });
-  if($('m-attr')) $('m-attr').textContent=[...ON.map(L=>L.attr),'© OpenStreetMap ODbL'].join(' · ');
+  if($('m-attr')) $('m-attr').textContent=[...ON.map(L=>L.attr),...(SND.on&&SND.rels&&SND.rels.length?['Senders: Waymarked Trails']:[]),'© OpenStreetMap ODbL'].join(' · ');
   for(const [k,img] of M.imgs) if(!keep.has(k)){ img.remove(); M.imgs.delete(k); }
   dibuixaOSM(x0,y0,W,H);
   // capa del track
