@@ -598,7 +598,8 @@ async function ghProva(){ const r=await fetchT(`https://api.github.com/repos/${g
   if(r.status===401) throw new Error('token no vàlid o caducat'); if(!r.ok) throw new Error('no es troba el repositori '+ghRepo()+' amb aquest token');
   const j=await r.json(); if(j.permissions&&!j.permissions.push) throw new Error('el token només pot llegir: cal permís Contents «Read and write»'); return j.full_name; }
 function gpxRuta(r){ const e=esc; let x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Petjada" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${e(r.nom)}</name></metadata>\n`;
-  r.dies.forEach(d=>d.wp.forEach(w=>{ const p=d.pts[w.i]; x+=`<wpt lat="${p[0]}" lon="${p[1]}"><ele>${Math.round(p[2])}</ele><name>${e(w.n)}</name>${w.desc?`<desc>${e(w.desc)}</desc>`:''}</wpt>\n`; }));
+  r.dies.forEach((d,di)=>d.wp.forEach(w=>{ const p=d.pts[w.i], parts=(w.n||w.k).split(' · '), nm=(r.dies.length>1?'D'+(di+1)+' ':'')+(parts.length>1&&parts[0]===w.k?w.k+' '+parts[1]:parts[0]||w.k), ds=w.desc||parts.slice(2).join(' · ');
+    x+=`<wpt lat="${p[0]}" lon="${p[1]}"><ele>${Math.round(p[2])}</ele><name>${e(nm)}</name>${ds?`<cmt>${e(ds)}</cmt><desc>${e(ds)}</desc>`:''}<sym>Waypoint</sym></wpt>\n`; }));
   r.dies.forEach(d=>{ x+=`<trk><name>${e(d.titol)}</name><trkseg>`+d.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('')+`</trkseg></trk>\n`;
     (d.aplus||[]).forEach(b=>{ x+=`<trk><name>${e(d.titol+' · pla '+b.id+' · '+b.nom)}</name><type>pla A+</type><trkseg>`+b.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('')+`</trkseg></trk>\n`; });
     (d.plansb||[]).forEach(b=>{ x+=`<trk><name>${e(d.titol+' · pla '+b.id+(b.nom?' · '+b.nom:''))}</name><type>pla B</type><trkseg>`+b.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('')+`</trkseg></trk>\n`; }); });

@@ -308,13 +308,20 @@ function pintaPbChips(){ const el=$('c-pbs'); if(!el) return; const L=plansB(), 
   const bt=el.querySelector('.pbtots'); if(bt) bt.onclick=()=>desa(off.length?[]:L.map(b=>b.id)); }
 
 // ---------- GPX per descarregar ----------
-function gpxURL(nom,pts){ const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Petjada" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(nom)}</name><trkseg>`+
-  pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${Math.round(p[2])}</ele>`:''}</trkpt>`).join('')+`</trkseg></trk></gpx>`;
-  return URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'})); }
+// GPX amb els punts de pas com a waypoints (TwoNav / Land, Wikiloc, etc.). trks: [{nom,pts,tipus}], wps: [{lat,lon,ele,nom,desc}]
+function gpxText(nom,trks,wps){ const e=esc, n=v=>(+v).toFixed(6);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Petjada" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${e(nom)}</name></metadata>\n`+
+    (wps||[]).map(w=>`<wpt lat="${n(w.lat)}" lon="${n(w.lon)}">${w.ele!=null?`<ele>${Math.round(w.ele)}</ele>`:''}<name>${e(w.nom)}</name>${w.desc?`<cmt>${e(w.desc)}</cmt><desc>${e(w.desc)}</desc>`:''}<sym>Waypoint</sym></wpt>\n`).join('')+
+    trks.map(t=>`<trk><name>${e(t.nom)}</name>${t.tipus?`<type>${e(t.tipus)}</type>`:''}<trkseg>`+t.pts.map(p=>`<trkpt lat="${n(p[0])}" lon="${n(p[1])}">${p[2]!=null?`<ele>${Math.round(p[2])}</ele>`:''}</trkpt>`).join('')+`</trkseg></trk>\n`).join('')+`</gpx>\n`; }
+// punts de pas d'un dia en format waypoint: «P3 Castellsapera» i la descripció
+function wpsDia(r){ return r.wp.map(w=>{ const p=r.pts[w.i], parts=(w.n||w.k).split(' · '), nom=parts.length>1&&parts[0]===w.k?w.k+' '+parts[1]:parts[0]||w.k;
+  return {lat:p[0],lon:p[1],ele:p[2],nom,desc:w.desc||parts.slice(2).join(' · ')}; }); }
+window.gpxText=gpxText; window.wpsDia=wpsDia;
+function gpxURL(nom,pts,wps){ return URL.createObjectURL(new Blob([gpxText(nom,[{nom,pts}],wps)],{type:'application/gpx+xml'})); }
 const nomFitxer=t=>(RUTA.nom+'_'+t).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_')+'.gpx';
 const GPXU={};
 function trkLink(b,txt){ const nm=RUTES[dia].curt+(b?' '+b.id:' pla A'), k=dia+'|'+nm;
-  if(!GPXU[k]) GPXU[k]=gpxURL(nm,b?b.pts:R.p);
+  if(!GPXU[k]) GPXU[k]=gpxURL(nm,b?b.pts:R.p,b?null:wpsDia(RUTES[dia]));
   return `<a class="trk" href="${GPXU[k]}" download="${nomFitxer(nm)}">⬇ ${esc(txt)} (GPX)</a>`; }
 
 // Un pla B només es recomana si, saltant-se'l, ni amb el pla A ni amb un pla B posterior s'arriba a l'hora objectiu.
