@@ -12,13 +12,17 @@ const TIPUS={final:'Drecera (torna al pla A o va al final)',acces:'Sortida a pis
 const nav=document.querySelector('nav.vistes'), bl=nav&&nav.querySelector('button[data-v="vlib"]');
 if(nav&&!nav.querySelector('[data-v="vedit"]')){ const b=document.createElement('button'); b.dataset.v='vedit'; b.innerHTML='<b>✏️</b>Editar'; nav.insertBefore(b,bl); b.onclick=()=>{ mostraVistaEd(); }; }
 const main=document.createElement('main'); main.id='vedit'; main.hidden=true; document.body.insertBefore(main,document.querySelector('main#vguio'));
-main.innerHTML=`<section class="card"><h2>Editar la ruta <b data-noi18n id="ed-nom"></b></h2>
+main.innerHTML=`<section class="card"><div class="botons" style="margin-bottom:8px"><button class="btn s" id="ed-m-ed">Editar la ruta activa</button><button class="btn s" id="ed-m-nou">+ Dissenyar una ruta nova</button></div>
+  <h2 id="ed-tit">Editar la ruta <b data-noi18n id="ed-nom"></b></h2>
+  <div id="ed-nou"></div>
   <div class="ed-fila"><label class="camp" id="ed-dia-w">Dia<select id="ed-dia"></select></label><label class="camp">Què edites<select id="ed-capa"></select></label></div>
   <div id="ed-eines" class="botons"></div>
   <div id="ed-mapa"><div id="ed-tiles"></div><svg id="ed-svg"></svg>
     <div class="ed-zoom"><button class="btn s" id="ed-zi">+</button><button class="btn s" id="ed-zo">−</button><button class="btn s" id="ed-zc" title="Centrar la ruta">⌖</button></div>
     <div id="ed-avis"></div></div>
   <div class="botons" style="margin-top:6px"><label class="chk" style="flex:1"><input type="checkbox" id="ed-segui" checked> Seguir els camins (OpenStreetMap)</label><label class="chk" style="flex:1"><input type="checkbox" id="ed-osm" checked> Veure els camins</label></div>
+  <details style="margin-top:6px"><summary><b>Mapes de fons i capes</b> <span class="nota">(toca per triar; el de dalt de la llista, a sobre)</span></summary><div id="ed-capes" class="mapes-tria"></div></details>
+  <div class="botons" style="margin-top:6px"><button class="btn s" id="ed-carrega">Carregar els camins d'aquesta zona</button></div>
   <div id="ed-info" class="sub"></div>
   <div id="ed-form"></div>
   <div class="botons" style="margin-top:8px"><button class="btn s" id="ed-desfer">↶ Desfer</button><button class="btn t" id="ed-desar">Desar els canvis</button><button class="btn s" id="ed-descarta">Descartar</button></div>
@@ -29,7 +33,7 @@ const st=document.createElement('style'); st.textContent=`#ed-mapa{position:rela
 #ed-tiles{position:absolute;inset:0}#ed-tiles img{position:absolute;width:256px;height:256px;max-width:none}#ed-svg{position:absolute;inset:0;width:100%;height:100%}
 .ed-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.ed-zoom .btn{min-width:40px;padding:6px}
 #ed-avis{position:absolute;left:8px;right:60px;top:8px;background:rgba(255,255,255,.92);border-radius:8px;padding:6px 8px;font-size:13px;display:none}
-.ed-fila{display:flex;gap:8px}.ed-fila .camp{flex:1}#ed-eines .btn.on{background:#2f3e2c;color:#fff}`;
+.ed-fila{display:flex;gap:8px;flex-wrap:wrap}.mapes-tria label{display:block;padding:4px 0}#ed-cerca-r button{display:block;width:100%;text-align:left;margin:3px 0}.ed-fila .camp{flex:1}#ed-eines .btn.on{background:#2f3e2c;color:#fff}`;
 document.head.appendChild(st);
 const vistaOrig=window.mostraVista;
 function mostraVistaEd(){ document.querySelectorAll('nav.vistes button').forEach(x=>x.classList.toggle('on',x.dataset.v==='vedit'));
@@ -52,10 +56,39 @@ function setPts(p){ const o=capaObj(); if(o.tipus==='A') D().pts=p; else o.obj.p
 function guarda(){ hist.push(JSON.stringify({dia,capa,d:D()})); if(hist.length>40) hist.shift(); canvis=true; }
 
 function obre(){ if(!R0){ R0=JSON.parse(JSON.stringify(carregaRutaG(RUTA.id)||RUTA)); R0.dies.forEach(d=>{ d.plansb=d.plansb||[]; d.aplus=d.aplus||[]; }); dia=R0.dies[0].key; capa='A'; hist=[]; canvis=false; centra(); }
-  $('ed-nom').textContent=R0.nom; $('ed-dia-w').style.display=R0.dies.length>1?'':'none';
+  $('ed-tit').innerHTML=R0.nou?'Ruta nova <b data-noi18n id="ed-nom"></b>':'Editar la ruta <b data-noi18n id="ed-nom"></b>';
+  $('ed-nom').textContent=R0.nou?(R0.nom||''):R0.nom; $('ed-dia-w').style.display=R0.dies.length>1?'':'none'; pintaNou(); pintaCapesMapa(); $('ed-desar').textContent=R0.nou?'Crear la ruta':'Desar els canvis';
   $('ed-dia').innerHTML=R0.dies.map((d,i)=>`<option value="${esc(d.key)}"${d.key===dia?' selected':''}>Dia ${i+1} · ${esc(d.titol)}</option>`).join('');
   $('ed-ed').textContent=R0.editada?'Aquesta ruta té canvis teus: les actualitzacions que publiqui Claude no la sobreescriuran.':'';
-  pintaCapes(); pintaEines(); dibuixa(); carregaCamins(); }
+  pintaCapes(); pintaEines(); dibuixa(); if(!R0.nou) carregaCamins(); }
+// ---------- ruta nova ----------
+function nouDia(i){ const dd=new Date(); dd.setDate(dd.getDate()+i); return {key:'n'+i,titol:'Dia '+i,data:dd.toISOString().slice(0,10),sortida:'09:00',objectiu:'17:00',pts:[],wp:[],plansb:[],aplus:[]}; }
+function novaRuta(){ if(canvis&&!confirm('Hi ha canvis sense desar a la ruta que edites. Començar una ruta nova igualment?')) return;
+  R0={nou:true,nom:'',dies:[nouDia(1)]}; dia='n1'; capa='A'; eina='fi'; hist=[]; canvis=false; tall=null; prev=null;
+  if(!M.cx&&typeof RUTES!=='undefined'){ const p=RUTES[DIES[0]].pts[0], c=wpx(p[0],p[1],14); M.z=14; M.cx=c[0]; M.cy=c[1]; }
+  obre(); avis('Cerca el lloc on comença la ruta (o fes servir «La meva posició») i toca el mapa al punt de sortida. Després ves tocant el recorregut.'); }
+function pintaNou(){ const el=$('ed-nou'); if(!R0||!R0.nou){ el.innerHTML=''; return; } const d=D();
+  el.innerHTML=`<label class="camp">Nom de la ruta<input id="ed-nnom" value="${esc(R0.nom)}" placeholder="p. ex. Castellsapera i Roca Salvatge"></label>
+    <div class="ed-fila"><label class="camp">Títol del dia<input id="ed-ntit" value="${esc(d.titol)}"></label><label class="camp">Data<input type="date" id="ed-ndat" value="${esc(d.data)}"></label></div>
+    <div class="ed-fila"><label class="camp">Sortida<input type="time" id="ed-nsor" value="${esc(d.sortida)}"></label><label class="camp">Hora objectiu d'arribada<input type="time" id="ed-nobj" value="${esc(d.objectiu)}"></label></div>
+    <div class="botons"><button class="btn s" id="ed-ndia">+ Afegir un dia</button>${R0.dies.length>1?'<button class="btn s" id="ed-ndel">Treure aquest dia</button>':''}<button class="btn s" id="ed-gps">📍 La meva posició</button></div>
+    <div class="ed-fila" style="margin-top:6px"><input id="ed-cerca" placeholder="Cerca un lloc (poble, cim, refugi, pàrquing…)" style="flex:1;padding:8px;border:1px solid #d9d3c6;border-radius:8px;font:inherit"><button class="btn s" id="ed-cercab">Cercar</button></div>
+    <div id="ed-cerca-r"></div>
+    <label class="chk"><input type="checkbox" id="ed-pbauto" checked> Calcular plans B i punts de pas automàtics en desar</label>`;
+  const bind=()=>{ R0.nom=$('ed-nnom').value; d.titol=$('ed-ntit').value||d.titol; d.data=$('ed-ndat').value; d.sortida=$('ed-nsor').value||'09:00'; d.objectiu=$('ed-nobj').value||'17:00'; $('ed-nom').textContent=R0.nom; canvis=true; };
+  ['ed-nnom','ed-ntit','ed-ndat','ed-nsor','ed-nobj'].forEach(id=>$(id).oninput=$(id).onchange=bind);
+  $('ed-ndia').onclick=()=>{ guarda(); const n=R0.dies.length+1, nd=nouDia(n), ant=R0.dies[R0.dies.length-1]; if(ant.pts.length){ const f=ant.pts[ant.pts.length-1]; nd.pts=[[f[0],f[1]]]; } R0.dies.push(nd); dia=nd.key; capa='A'; eina='fi'; obre(); avis('Dia '+n+': comença on acaba el dia anterior. Toca el recorregut.'); };
+  if($('ed-ndel')) $('ed-ndel').onclick=()=>{ if(!confirm('Treure aquest dia?')) return; R0.dies=R0.dies.filter(x=>x.key!==dia); R0.dies.forEach((x,i)=>{ if(/^Dia \d+$/.test(x.titol)) x.titol='Dia '+(i+1); }); dia=R0.dies[0].key; obre(); };
+  $('ed-gps').onclick=()=>{ if(!navigator.geolocation) return; log('Buscant la posició…'); navigator.geolocation.getCurrentPosition(p=>{ const c=wpx(p.coords.latitude,p.coords.longitude,15); M.z=15; M.cx=c[0]; M.cy=c[1]; log(''); dibuixa(); },()=>log('No s\'ha pogut saber la posició.'),{enableHighAccuracy:true,timeout:15000}); };
+  const cerca=async()=>{ const q=$('ed-cerca').value.trim(); if(!q) return; const r=$('ed-cerca-r'); r.innerHTML='<p class="nota">Cercant…</p>';
+    try{ const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=ca&countrycodes=es,ad,fr,it,pt&q='+encodeURIComponent(q))).json();
+      r.innerHTML=j.length?j.map((x,i)=>`<button class="btn s" data-i="${i}">${esc(x.display_name)}</button>`).join(''):'<p class="nota">No he trobat res.</p>';
+      r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const x=j[+b.dataset.i], c=wpx(+x.lat,+x.lon,15); M.z=15; M.cx=c[0]; M.cy=c[1]; r.innerHTML=''; dibuixa(); avis('Toca el mapa al punt de sortida.'); }); }
+    catch(e){ r.innerHTML='<p class="nota">Sense connexió per cercar.</p>'; } };
+  $('ed-cercab').onclick=cerca; $('ed-cerca').onkeydown=e=>{ if(e.key==='Enter') cerca(); }; }
+$('ed-m-nou').onclick=novaRuta;
+$('ed-m-ed').onclick=()=>{ if(canvis&&!confirm('Descartar els canvis sense desar?')) return; R0=null; avis(''); log(''); obre(); };
+$('ed-carrega').onclick=()=>carregaCamins(true,vistaBbox());
 function pintaCapes(){ const d=D();
   $('ed-capa').innerHTML=`<option value="A">Pla A (track principal)</option>`+d.plansb.map(b=>`<option value="B:${esc(b.id)}">Pla ${esc(b.id)} · ${esc(b.nom||TIPUS[b.tipus]||'')}</option>`).join('')+
     d.aplus.map(b=>`<option value="AP:${esc(b.id)}">Pla ${esc(b.id)} · ${esc(b.nom||'ampliació')}</option>`).join('')+`<option value="nouB">+ Nou pla B</option><option value="nouAP">+ Nou pla A+</option>`;
@@ -93,22 +126,26 @@ $('ed-descarta').onclick=()=>{ if(canvis&&!confirm('Descartar tots els canvis se
 $('ed-segui').onchange=()=>{}; $('ed-osm').onchange=()=>dibuixa();
 
 // ---------- camins d'OpenStreetMap i model del terreny ----------
-async function carregaCamins(force){ if(G.carregant) return; const P=R0.dies.flatMap(d=>d.pts); if(!P.length) return;
-  let S=90,W=180,N=-90,E=-180; P.forEach(p=>{S=Math.min(S,p[0]);N=Math.max(N,p[0]);W=Math.min(W,p[1]);E=Math.max(E,p[1]);});
-  const mg=0.02; S-=mg; N+=mg; W-=mg*1.35; E+=mg*1.35;
-  if(!force&&G.g&&G.bbox&&S>=G.bbox[0]&&W>=G.bbox[1]&&N<=G.bbox[2]&&E<=G.bbox[3]) return;
+function vistaBbox(){ const el=$('ed-mapa'), W=el.clientWidth||360, H=el.clientHeight||420, a=unw(M.cx-W/2,M.cy-H/2,M.z), b=unw(M.cx+W/2,M.cy+H/2,M.z); return [b[0],a[1],a[0],b[1]]; }
+const cobert=ll=>(G.caixes||[]).some(c=>ll[0]>c[0]&&ll[0]<c[2]&&ll[1]>c[1]&&ll[1]<c[3]);
+async function carregaCamins(force,bx){ if(G.carregant) return; let S,W,N,E;
+  if(bx){ [S,W,N,E]=bx; const mg=0.01; S-=mg; N+=mg; W-=mg*1.35; E+=mg*1.35; }
+  else { const P=R0.dies.flatMap(d=>d.pts); if(!P.length) return; S=90;W=180;N=-90;E=-180; P.forEach(p=>{S=Math.min(S,p[0]);N=Math.max(N,p[0]);W=Math.min(W,p[1]);E=Math.max(E,p[1]);});
+    const mg=0.02; S-=mg; N+=mg; W-=mg*1.35; E+=mg*1.35; }
+  if((N-S)*(E-W)>0.04){ log('Zona massa gran: amplia el mapa abans de carregar els camins.'); return; }
+  if(!force&&G.g&&(G.caixes||[]).some(c=>S>=c[0]&&W>=c[1]&&N<=c[2]&&E<=c[3])) return;
   if(!navigator.onLine){ log('Sense connexió: no es poden carregar els camins. Pots dibuixar en línia recta.'); return; }
   G.carregant=true;
   try{ log('Model del terreny…'); try{ await C.carregaDEM(S,W,N,E,m=>log(m)); G.dem=true; }catch(e){ G.dem=false; }
-    log('Camins d\'OpenStreetMap…'); const ways=await C.camins(S,W,N,E,m=>log(m));
-    const g=C.nouGraf(), Z=14; for(const w of ways){ let pv=-1; for(let k=0;k<w.g.length;k+=2){ const s=256/w.ext, [la,lo]=C.unwpx(w.g[k]*s,w.g[k+1]*s,Z); const v=C.node(g,w.g[k]+','+w.g[k+1],la,lo); if(pv>=0) C.aresta(g,pv,v,w.t); pv=v; } }
+    log('Camins d\'OpenStreetMap…'); const nous=await C.camins(S,W,N,E,m=>log(m)); G.totes=(G.totes||[]).concat(nous); G.pois=(G.pois||[]).concat(nous.pois||[]); G.caixes=(G.caixes||[]).concat([[S,W,N,E]]);
+    const ways=G.totes, g=C.nouGraf(), Z=14; for(const w of ways){ let pv=-1; for(let k=0;k<w.g.length;k+=2){ const s=256/w.ext, [la,lo]=C.unwpx(w.g[k]*s,w.g[k+1]*s,Z); const v=C.node(g,w.g[k]+','+w.g[k+1],la,lo); if(pv>=0) C.aresta(g,pv,v,w.t); pv=v; } }
     // extrems solts: s'uneixen amb el node més proper a menys de 12 m
     const Cc=0.0003, cell=new Map(); g.ll.forEach((p,i)=>{ const k=Math.floor(p[0]/Cc)+','+Math.floor(p[1]/Cc); (cell.get(k)||cell.set(k,[]).get(k)).push(i); });
     g.ll.forEach((p,i)=>{ if(g.adj[i].length!==1) return; const ci=Math.floor(p[0]/Cc), cj=Math.floor(p[1]/Cc), ve=g.adj[i][0][0]; let b=-1,bd=12;
       for(let a=-1;a<=1;a++) for(let c=-1;c<=1;c++) for(const u of cell.get((ci+a)+','+(cj+c))||[]){ if(u===i||u===ve) continue; const dd=hav(p,g.ll[u]); if(dd<bd){bd=dd;b=u;} } if(b>=0) C.aresta(g,i,b,g.adj[i][0][2]); });
     g.cell=new Map(); const GC=0.0008; g.ll.forEach((p,i)=>{ const k=Math.floor(p[0]/GC)+','+Math.floor(p[1]/GC); (g.cell.get(k)||g.cell.set(k,[]).get(k)).push(i); }); g.GC=GC;
-    G.g=g; G.pois=ways.pois||[]; G.ways=ways.map(w=>{ const s=256/w.ext, o=[]; for(let k=0;k<w.g.length;k+=2) o.push(C.unwpx(w.g[k]*s,w.g[k+1]*s,Z)); return {t:w.t,p:o}; }); G.bbox=[S,W,N,E];
-    log(`Camins carregats: ${ways.length} trams${G.dem?' · model del terreny':''}.`); dibuixa(); }
+    G.g=g; G.ways=ways.map(w=>{ const s=256/w.ext, o=[]; for(let k=0;k<w.g.length;k+=2) o.push(C.unwpx(w.g[k]*s,w.g[k+1]*s,Z)); return {t:w.t,p:o}; }); G.bbox=[S,W,N,E];
+    log(`Camins carregats: ${nous.length} trams nous (${ways.length} en total)${G.dem?' · model del terreny':''}.`); dibuixa(); }
   catch(e){ log('No s\'han pogut carregar els camins ('+e.message+'). Pots dibuixar en línia recta.'); }
   G.carregant=false; }
 function nodeProper(ll,maxD){ const g=G.g; if(!g) return -1; const ci=Math.floor(ll[0]/g.GC), cj=Math.floor(ll[1]/g.GC); let b=-1,bd=maxD||70;
@@ -125,8 +162,9 @@ function afegeix(ll,exacte){ const p=ptsCapa().slice(); guarda();
   if(!p.length){ setPts([[ll[0],ll[1]]]); }
   else { const seg=exacte?ruta(p[p.length-1],ll):ruta(p[p.length-1],ll); setPts(p.concat(seg.map(q=>[q[0],q[1]]))); }
   dibuixa(); info(); }
-function toca(ll){ const o=capaObj();
-  if(o.tipus!=='A'){ const p=ptsCapa(); if(!p.length){ const A=D().pts, j=propA(ll); guarda(); o.obj.pts=[[A[j][0],A[j][1]]]; o.obj.ia=j; avis('Comença al pla A. Ara toca el camí que ha de seguir; per acabar, «Tornar al pla A» o deixa\'l on arriba (refugi, pista…).'); dibuixa(); info(); return; }
+async function toca(ll){ const o=capaObj();
+  if($('ed-segui').checked&&navigator.onLine&&!cobert(ll)&&!G.carregant){ avis('Carregant els camins d\'aquesta zona…'); await carregaCamins(false,vistaBbox()); avis(''); }
+  if(o.tipus!=='A'){ const p=ptsCapa(); if(!p.length){ const A=D().pts; if(A.length<2){ avis('Primer dibuixa el pla A.'); return; } const j=propA(ll); guarda(); o.obj.pts=[[A[j][0],A[j][1]]]; o.obj.ia=j; avis('Comença al pla A. Ara toca el camí que ha de seguir; per acabar, «Tornar al pla A» o deixa\'l on arriba (refugi, pista…).'); dibuixa(); info(); return; }
     afegeix(ll); return; }
   if(eina==='fi'){ afegeix(ll); return; }
   if(eina==='ini'){ const p=ptsCapa(); guarda(); const seg=p.length?ruta(ll,p[0]):[]; const nova=[[ll[0],ll[1]]].concat(seg.slice(0,-1).map(q=>[q[0],q[1]])).concat(p);
@@ -152,14 +190,23 @@ function centra(){ const P=R0?D().pts:[]; if(!P.length) return; const el=$('ed-m
   let S=90,Wl=180,N=-90,E=-180; P.forEach(p=>{S=Math.min(S,p[0]);N=Math.max(N,p[0]);Wl=Math.min(Wl,p[1]);E=Math.max(E,p[1]);});
   let z=17; for(;z>9;z--){ const a=wpx(N,Wl,z), b=wpx(S,E,z); if(b[0]-a[0]<W*0.85&&b[1]-a[1]<H*0.85) break; }
   const c=wpx((S+N)/2,(Wl+E)/2,z); M.z=z; M.cx=c[0]; M.cy=c[1]; }
-function base(){ const ON=(typeof mapesOn==='function'?mapesOn():[]).filter(L=>!L.wms&&L.url); return ON[0]||MAPES.find(m=>m.id==='icgc')||MAPES[0]; }
+const EDK='petjada-editor-mapes';
+const ED_MAPES=MAPES.slice(0,4).concat([{id:'otm',nom:'OpenTopoMap (tot el món)',curt:'OpenTopoMap',url:'https://tile.opentopomap.org/{z}/{x}/{y}.png',zmax:17}],MAPES.slice(4));
+function capesOn(){ let ids=null; try{ ids=JSON.parse(localStorage.getItem(EDK)); }catch(e){} if(!Array.isArray(ids)||!ids.length) ids=(typeof mapesOn==='function'?mapesOn():[]).map(L=>L.id); if(!ids.length) ids=['icgc'];
+  return ED_MAPES.filter(L=>ids.includes(L.id)).map(L=>L.id==='strava'&&typeof capaStrava==='function'?capaStrava(L):L); }
+function pintaCapesMapa(){ const on=capesOn().map(L=>L.id), el=$('ed-capes');
+  el.innerHTML=ED_MAPES.slice().reverse().map(L=>`<label><input type="checkbox" value="${L.id}" ${on.includes(L.id)?'checked':''}> ${esc(L.nom)}</label>`).join('');
+  el.querySelectorAll('input').forEach(i=>i.onchange=()=>{ let ids=[...el.querySelectorAll('input:checked')].map(x=>x.value); if(!ids.length){ i.checked=true; ids=[i.value]; } try{localStorage.setItem(EDK,JSON.stringify(ids))}catch(e){} dibuixa(); }); }
 const TI=new Map();
-function dibuixa(){ if(main.hidden||!R0) return; const el=$('ed-mapa'), W=el.clientWidth, H=el.clientHeight, z=M.z, x0=M.cx-W/2, y0=M.cy-H/2, L=base(), zt=Math.min(z,L.zmax||17), k=2**(z-zt);
-  const tiles=$('ed-tiles'), vist=new Set(), ts=256*k;
-  for(let tx=Math.floor(x0/ts);tx<=Math.floor((x0+W)/ts);tx++) for(let ty=Math.floor(y0/ts);ty<=Math.floor((y0+H)/ts);ty++){ const key=L.id+'/'+zt+'/'+tx+'/'+ty; vist.add(key);
-    let im=TI.get(key); if(!im){ im=new Image(); im.onerror=()=>im.style.visibility='hidden'; im.src=tileUrl(zt,tx,ty,L); TI.set(key,im); tiles.appendChild(im); }
-    im.style.transform=`translate(${(tx*ts-x0).toFixed(1)}px,${(ty*ts-y0).toFixed(1)}px) scale(${k})`; im.style.transformOrigin='0 0'; im.style.left='0'; im.style.top='0'; }
-  for(const [key,im] of TI) if(!vist.has(key)){ im.remove(); TI.delete(key); }
+function dibuixa(){ if(main.hidden||!R0) return; const el=$('ed-mapa'), W=el.clientWidth, H=el.clientHeight, z=M.z, x0=M.cx-W/2, y0=M.cy-H/2;
+  const tiles=$('ed-tiles'), vist=new Set(), Ls=capesOn();
+  Ls.forEach((L,li)=>{ let cap=tiles.querySelector(`div[data-l="${L.id}"]`); if(!cap){ cap=document.createElement('div'); cap.dataset.l=L.id; cap.style.cssText='position:absolute;inset:0'; tiles.appendChild(cap); } cap.style.zIndex=li; cap.style.opacity=L.id==='cob112'?.6:1;
+    const zt=Math.min(z,L.zmax||17), k=2**(z-zt), ts=256*k;
+    for(let tx=Math.floor(x0/ts);tx<=Math.floor((x0+W)/ts);tx++) for(let ty=Math.floor(y0/ts);ty<=Math.floor((y0+H)/ts);ty++){ if(ty<0||ty>=2**zt) continue; const key=L.id+'/'+zt+'/'+tx+'/'+ty; vist.add(key);
+      let im=TI.get(key); if(!im){ im=new Image(); im.onerror=()=>im.style.visibility='hidden'; im.src=tileUrl(zt,tx,ty,L); TI.set(key,im); cap.appendChild(im); }
+      im.style.transform=`translate(${(tx*ts-x0).toFixed(1)}px,${(ty*ts-y0).toFixed(1)}px) scale(${k})`; im.style.transformOrigin='0 0'; im.style.left='0'; im.style.top='0'; } });
+  tiles.querySelectorAll('div[data-l]').forEach(c=>{ if(!Ls.some(L=>L.id===c.dataset.l)) c.remove(); });
+  for(const [key,im] of TI) if(!vist.has(key)||!im.isConnected){ im.remove(); TI.delete(key); }
   const P=ll=>{ const q=wpx(ll[0],ll[1],z); return [q[0]-x0,q[1]-y0]; }, dentre=([a,b])=>a>-50&&b>-50&&a<W+50&&b<H+50;
   const pl=(p,stl)=>p.length>1?`<polyline points="${p.map(q=>P(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke-linejoin="round" stroke-linecap="round" ${stl}/>`:'';
   let g='';
@@ -189,17 +236,40 @@ function dibuixa(){ if(main.hidden||!R0) return; const el=$('ed-mapa'), W=el.cli
   window.addEventListener('resize',()=>dibuixa()); }
 
 // ---------- desar: recalcular alçades, punts de pas i lligar plans B i A+ ----------
+// trams en línia recta: punts cada 20 m perquè el perfil i el desnivell surtin bé
+function densa(p){ const o=[]; p.forEach((q,i)=>{ if(i){ const a=p[i-1], d=hav(a,q), n=Math.floor(d/20); for(let k=1;k<n;k++) o.push([a[0]+(q[0]-a[0])*k/n,a[1]+(q[1]-a[1])*k/n]); } o.push(q); }); return o; }
 function aprima(p,minD){ if(p.length<3) return p; const o=[p[0]]; for(let i=1;i<p.length-1;i++) if(hav(o[o.length-1],p[i])>=minD) o.push(p[i]); o.push(p[p.length-1]); return o; }
 function ambAlt(p,vell){ return p.map(q=>{ let z=G.dem?C.alt(q[0],q[1]):NaN; if(isNaN(z)) z=q[2]!=null?q[2]:(vell?vell(q):0); return [+q[0].toFixed(6),+q[1].toFixed(6),Math.round(z*10)/10]; }); }
+function lligaPlans(d,zf){ const A=d.pts;
+  const nearIni=q=>{ let bi=0,bd=1e9; A.forEach((p,i)=>{ const dd=hav(q,p); if(dd<bd){bd=dd;bi=i;} }); return [bi,bd]; };
+  const near=(q,des)=>{ let bi=des||0,bd=1e9; for(let i=des||0;i<A.length;i++){ const dd=hav(q,A[i]); if(dd<bd-0.5||(dd<=bd+0.5&&i>bi)){ bd=Math.min(bd,dd); bi=i; } } return [bi,bd]; };
+  const lliga=(x,esB)=>{ if(x.pts.length<2) return false; x.pts=ambAlt(densa(x.pts),zf); const [ia]=nearIni(x.pts[0]), [ib,db]=near(x.pts[x.pts.length-1],ia);
+    x.ia=ia; if(!esB||x.tipus==='final'||db<60) x.ib=ib; else delete x.ib; const s=C.estat(x.pts), n=x.pts.length-1; x.km=+(s.cd[n]/1000).toFixed(2); x.up=Math.round(s.cu[n]); x.dn=Math.round(s.cn[n]); delete x.nou; return true; };
+  d.plansb=(d.plansb||[]).filter(x=>lliga(x,true)); d.aplus=(d.aplus||[]).filter(x=>lliga(x,false)); }
+async function desaNova(){ const r0=R0; if(!(r0.nom||'').trim()) throw new Error('posa un nom a la ruta');
+  r0.dies.forEach(d=>{ if(d.pts.length<2) throw new Error('el dia «'+d.titol+'» no té recorregut'); });
+  if(!navigator.onLine) throw new Error('cal connexió per calcular alçades i plans B');
+  const dies=r0.dies.map((d,i)=>({key:'dia'+(i+1),titol:r0.dies.length>1&&!/dia/i.test(d.titol)?'Dia '+(i+1)+' · '+d.titol:d.titol,data:d.data,sortida:d.sortida,objectiu:d.objectiu,pts:densa(d.pts).map(p=>[p[0],p[1],null]),wpts:[]}));
+  const r=await C.creaRuta(r0.nom.trim(),dies,{dem:true,pb:$('ed-pbauto').checked},m=>log(m));
+  // plans B i A+ dibuixats a mà
+  r.dies.forEach((d,i)=>{ const src=r0.dies[i]; let nb=d.plansb.length; const mB=(src.plansb||[]).filter(b=>b.pts.length>1).map(b=>({...b,id:'B'+(++nb),q:{}}));
+    d.plansb=d.plansb.concat(mB); d.aplus=(src.aplus||[]).filter(b=>b.pts.length>1).map(b=>({...b}));
+    lligaPlans(d,null); const sense=d.plansb.filter(x=>mB.includes(x)&&!x.nom); if(sense.length){ const nm=C.nomenaPB(sense.map(x=>({...x})),d); sense.forEach((x,k)=>{ x.nom=nm[k].nom; x.desc=x.desc||nm[k].desc; x.fi=nm[k].fi; }); }
+    d.plansb.forEach(x=>{ if(!x.fi) x.fi=x.tipus==='inici'?'Inici':x.tipus==='refugi'?(x.ref||'Refugi'):x.tipus==='final'?undefined:'Accés amb vehicle'; });
+    if(!d.aplus.length) delete d.aplus; });
+  C.desaRuta(r); try{ localStorage.setItem('petjada-ruta-activa',JSON.stringify(r.id)); }catch(e){}
+  log('Ruta creada. Obrint-la…'); canvis=false; setTimeout(()=>location.reload(),900); }
 $('ed-desar').onclick=async()=>{ const b=$('ed-desar'); b.disabled=true;
-  try{ if(!G.dem&&navigator.onLine){ log('Model del terreny…'); await carregaCamins(true); }
+  if(R0&&R0.nou){ try{ await desaNova(); }catch(e){ log('No s\'ha pogut crear: '+e.message); } b.disabled=false; return; }
+  try{ if(navigator.onLine){ const P=R0.dies.flatMap(d=>d.pts); let S=90,W=180,N=-90,E=-180; P.forEach(p=>{S=Math.min(S,p[0]);N=Math.max(N,p[0]);W=Math.min(W,p[1]);E=Math.max(E,p[1]);});
+      log('Model del terreny…'); try{ await C.carregaDEM(S-0.01,W-0.014,N+0.01,E+0.014,m=>log(m)); G.dem=true; }catch(e){} }
     const r=R0;
     for(const d of r.dies){ const vellA=(carregaRutaG(r.id)||r).dies.find(x=>x.key===d.key);
       if(d.pts.length<2) throw new Error('el pla A del dia «'+d.titol+'» no té recorregut');
       const zVell=q=>{ let bz=0,bd=1e9; vellA.pts.forEach(v=>{ const dd=hav(q,v); if(dd<bd){bd=dd;bz=v[2];} }); return bz; };
       const canviA=JSON.stringify(d.pts)!==JSON.stringify(vellA.pts);
       if(canviA){ const n0=vellA.pts[0], nf=vellA.pts[vellA.pts.length-1];
-        d.pts=ambAlt(aprima(d.pts,8),zVell); const N=d.pts.length-1;
+        d.pts=ambAlt(aprima(densa(d.pts),8),zVell); const N=d.pts.length-1;
         // punts de pas: es conserven els que queden a prop del recorregut nou (l'inici i el final, només si no s'han mogut)
         const W=d.wp.filter(w=>{ if(w.i===0) return hav(n0,d.pts[0])<150; return w.i!==vellA.pts.length-1; }) // el final el posa l'app
           .map(w=>({lat:vellA.pts[w.i][0],lon:vellA.pts[w.i][1],nom:w.n.split(' · ').slice(0,w.desc?-1:undefined).join(' · ')||w.k,desc:w.desc}));
@@ -207,7 +277,7 @@ $('ed-desar').onclick=async()=>{ const b=$('ed-desar'); b.disabled=true;
         if(G.dem) try{ d.ves=C.vessantsDe(d.pts); }catch(e){} }
       const A=d.pts, near=(q,des)=>{ let bi=des||0,bd=1e9; for(let i=des||0;i<A.length;i++){ const dd=hav(q,A[i]); if(dd<=bd+0.5){ if(dd<bd-0.5||i>bi) { bd=Math.min(bd,dd); bi=i; } } } return [bi,bd]; };
       const nearIni=q=>{ let bi=0,bd=1e9; A.forEach((p,i)=>{ const dd=hav(q,p); if(dd<bd){bd=dd;bi=i;} }); return [bi,bd]; };
-      const lliga=(x,esB)=>{ if(x.pts.length<2) return false; x.pts=ambAlt(x.pts,zVell); const [ia]=nearIni(x.pts[0]), [ib,db]=near(x.pts[x.pts.length-1],ia);
+      const lliga=(x,esB)=>{ if(x.pts.length<2) return false; x.pts=ambAlt(densa(x.pts),zVell); const [ia]=nearIni(x.pts[0]), [ib,db]=near(x.pts[x.pts.length-1],ia);
         x.ia=ia; if(!esB||x.tipus==='final'||db<60) x.ib=ib; else delete x.ib; const s=C.estat(x.pts), n=x.pts.length-1; x.km=+(s.cd[n]/1000).toFixed(2); x.up=Math.round(s.cu[n]); x.dn=Math.round(s.cn[n]); delete x.nou; return true; };
       d.plansb=d.plansb.filter(x=>lliga(x,true)); d.aplus=d.aplus.filter(x=>lliga(x,false));
       // noms automàtics per als plans B nous sense nom
