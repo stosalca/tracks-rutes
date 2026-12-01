@@ -1182,6 +1182,7 @@ const MAPES=[
   {id:'mtn',nom:'Topogràfic IGN · MTN (Espanya)',curt:'IGN MTN',url:IGN('mapa-raster','MTN','image/jpeg'),zmax:16,attr:'© IGN · MTN'},
   {id:'icgc',nom:'Topogràfic ICGC (Catalunya)',curt:'ICGC',url:'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/topografic/MON3857NW/{z}/{x}/{y}.png',zmax:16,attr:'© ICGC CC BY 4.0'},
   {id:'cob112',nom:'Cobertura teòrica del 112 (Catalunya, groc = hi ha cobertura)',curt:'Cobertura 112',wms:COB_WMS+'&WIDTH=256&HEIGHT=256&BBOX={bbox}',url:'',zmax:16,attr:'Cobertura 112 © Generalitat (CTTI)'},
+  {id:'senders',nom:'Senders senyalitzats GR, PR i SL (Waymarked Trails · blau = GR, taronja = PR, lila = SL)',curt:'GR/PR/SL',url:'https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',zmax:16,attr:'Senders © Waymarked Trails · OSM'},
   {id:'strava',nom:'Heatmap de Strava (per on passa la gent)',curt:'Strava',attr:'© Strava (heatmap)',url:'',zmax:12}];
 const TZMAX=16, ZMIN=12, ZMAX=18;
 const MAPES_KEY='petjada-rutes-mapes-on';
