@@ -1,0 +1,3 @@
+osm ok https://overpass-api.de/api/interpreter
+url0 ko HTTP Error 502: Bad Gateway
+url1 ko The read operation timed out
