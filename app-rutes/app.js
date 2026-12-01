@@ -1219,9 +1219,10 @@ function dibuixaMapa(E){
   let all='',done='';
   for(let i=0;i<R.n;i++){const [a,b]=P(R.p[i][0],R.p[i][1]); const s=a.toFixed(1)+','+b.toFixed(1)+' '; all+=s; if(R.cd[i]<=E.d) done+=s;}
   const [cx,cy]=P(E.lat,E.lon); done+=cx.toFixed(1)+','+cy.toFixed(1);
-  let g=`<polyline points="${all}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" opacity=".8"/>`+
+  const OPA=M.opa==null?1:M.opa;
+  let g=`<g opacity="${OPA}"><polyline points="${all}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" opacity=".8"/>`+
         `<polyline points="${all}" fill="none" stroke="#7a3cc8" stroke-width="4" stroke-linejoin="round"/>`+
-        `<polyline points="${done}" fill="none" stroke="#C8553D" stroke-width="5" stroke-linejoin="round"/>`;
+        `<polyline points="${done}" fill="none" stroke="#C8553D" stroke-width="5" stroke-linejoin="round"/></g>`;
   const PBOFF=pbOff(); if(M.pb!==false) plansB().forEach(b=>{ if(b.pts.length<2||PBOFF.includes(b.id)) return; let ps=''; b.pts.forEach(q=>{const [a,c]=P(q[0],q[1]); ps+=a.toFixed(1)+','+c.toFixed(1)+' ';});
     g+=`<polyline points="${ps}" fill="none" stroke="#fff" stroke-width="6" opacity=".7"/><polyline points="${ps}" fill="none" stroke="#C55A11" stroke-width="3.5" stroke-dasharray="8 6"/>`;
     const m=b.pts[Math.floor(b.pts.length/2)], [a,c]=P(m[0],m[1]);
@@ -1435,14 +1436,16 @@ function dibuixaOSM(x0,y0,W,H){
     el.querySelectorAll('input').forEach(i=>i.onchange=()=>{ let ids=[...el.querySelectorAll('input:checked')].map(x=>x.value);
       if(!ids.length){ i.checked=true; ids=[i.value]; }
       desaMapes(ids); for(const [k,img] of M.imgs){ img.remove(); } M.imgs.clear(); dibuixaMapa(); estatMapes(); }); } pintaStrava();
-  try{ const c=JSON.parse(localStorage.getItem('petjada-rutes-capes')||'{}'); if(c.osm===false) OSM.on=false; if(c.pb===false) M.pb=false; if(c.op!=null) $('c-op').value=c.op; }catch(e){}
-  const desa=()=>{try{localStorage.setItem('petjada-rutes-capes',JSON.stringify({osm:OSM.on,pb:M.pb!==false,op:+$('c-op').value}))}catch(e){}};
+  try{ const c=JSON.parse(localStorage.getItem('petjada-rutes-capes')||'{}'); if(c.osm===false) OSM.on=false; if(c.pb===false) M.pb=false; if(c.op!=null) $('c-op').value=c.op; if(c.opa!=null) $('c-opa').value=c.opa; }catch(e){}
+  const desa=()=>{try{localStorage.setItem('petjada-rutes-capes',JSON.stringify({osm:OSM.on,pb:M.pb!==false,op:+$('c-op').value,opa:+$('c-opa').value}))}catch(e){}};
   const op=()=>{ $('tiles').style.opacity=$('c-op').value/100; $('c-opv').textContent=$('c-op').value+' %'; };
   $('c-osm').checked=OSM.on; op();
   $('c-pb').checked=M.pb!==false; $('c-pb').onchange=()=>{M.pb=$('c-pb').checked; desa(); pintaPbChips(); dibuixaMapa();};
   pintaPbChips();
   $('c-osm').onchange=()=>{OSM.on=$('c-osm').checked; desa(); dibuixaMapa();};
   $('c-op').oninput=()=>{op(); desa();};
+  const opa=()=>{ M.opa=$('c-opa').value/100; $('c-opav').textContent=$('c-opa').value+' %'; }; opa();
+  $('c-opa').oninput=()=>{opa(); desa(); dibuixaMapa();};
 })();
 
 // ---------- Descàrrega de mapes per anar sense cobertura ----------

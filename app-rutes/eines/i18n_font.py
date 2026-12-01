@@ -370,6 +370,7 @@ FULL = [
 ("Canviar la captura","Cambiar la captura","Change the screenshot","Changer la capture","Cambia lo screenshot"),
 ("Tornar a situar la ruta","Volver a situar la ruta","Place the route again","Replacer l'itinéraire","Riposiziona il percorso"),
 ("Treure-la","Quitarla","Remove it","La retirer","Rimuovila"),
+('Opacitat del pla A','Opacidad del plan A','Plan A opacity','Opacité du plan A','Opacità del piano A'),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
