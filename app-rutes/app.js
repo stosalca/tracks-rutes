@@ -637,15 +637,18 @@ function sumaHora(hh,h){ const [a,b]=hh.split(':').map(Number), t=Math.round(a*6
 let BRI_AUTO=false;
 async function briAuto(forca){ if(BRI_AUTO) return; BRI_AUTO=true; const st=t=>{ const n=$('bri-auto-n'); if(n) n.textContent=t; };
   try{ if(!navigator.onLine) throw new Error('cal connexió');
-    const p0=RUTES[DIES[0]].pts[0], [la,lo]=p0; st('Buscant on som…');
-    // 1) país, regió, província, comarca i municipi
-    let ad={}; try{ const j=await (await fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=ca&lat=${la}&lon=${lo}`,15000)).json(); ad=j.address||{}; }catch(e){}
+    // sempre sobre la ruta (no sobre on és el mòbil): centre de la ruta i punts d'inici, mig i final
+    const P=DIES.flatMap(k=>RUTES[k].pts), A=P[0], Z=P[P.length-1], Mg=P[Math.floor(P.length/2)];
+    let mnA=90,mxA=-90,mnO=180,mxO=-180; P.forEach(p=>{ mnA=Math.min(mnA,p[0]); mxA=Math.max(mxA,p[0]); mnO=Math.min(mnO,p[1]); mxO=Math.max(mxO,p[1]); });
+    const la=(mnA+mxA)/2, lo=(mnO+mxO)/2;
+    st(`Analitzant la zona de la ruta (${la.toFixed(3)}, ${lo.toFixed(3)})…`);
+    const q=`[out:json][timeout:25];(is_in(${A[0]},${A[1]});is_in(${Mg[0]},${Mg[1]});is_in(${Z[0]},${Z[1]});)->.a;(area.a["boundary"~"^(protected_area|national_park)$"]["name"];area.a["leisure"="nature_reserve"]["name"];area.a["natural"~"^(mountain_range|massif)$"]["name"];)->.p;.p out tags;
+(node(around:15000,${la},${lo})["natural"="peak"]["name"]["ele"];node(around:20000,${la},${lo})["place"~"^(city|town)$"]["name"];node(around:8000,${la},${lo})["place"="village"]["name"];way(around:4000,${A[0]},${A[1]})["natural"~"^(ridge|mountain_range)$"]["name"];way(around:4000,${Mg[0]},${Mg[1]})["natural"~"^(ridge|mountain_range)$"]["name"];node(around:12000,${la},${lo})["natural"="mountain_range"]["name"];);out center tags;`;
+    // les dues consultes alhora; servidors d'Overpass en paral·lel (el primer que respongui)
+    const nomP=fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=ca&lat=${A[0]}&lon=${A[1]}`,15000).then(r=>r.json()).catch(()=>({}));
+    const ovP=Promise.any(OVERPASS.map(u=>fetchT(u+'?data='+encodeURIComponent(q),35000).then(r=>{ if(!r.ok) throw 0; return r.json(); }))).catch(()=>({elements:[]}));
+    const [nj,oj]=await Promise.all([nomP,ovP]); const ad=nj.address||{}, els=oj.elements||[];
     const muni=ad.city||ad.town||ad.village||ad.municipality||ad.hamlet||'', com=ad.county||'', prov=ad.province||ad.state_district||'', reg=ad.state||ad.region||'', pais=ad.country||'';
-    // 2) espai protegit, serres i el que ens envolta (Overpass)
-    st('Buscant espais protegits, serres, cims i pobles del voltant…');
-    const q=`[out:json][timeout:50];is_in(${la},${lo})->.a;(area.a["boundary"~"^(protected_area|national_park)$"]["name"];area.a["leisure"="nature_reserve"]["name"];area.a["natural"~"^(mountain_range|massif)$"]["name"];)->.p;.p out tags;
-(node(around:25000,${la},${lo})["natural"="peak"]["name"]["ele"];node(around:30000,${la},${lo})["place"~"^(city|town|village)$"]["name"];node(around:20000,${la},${lo})["natural"~"^(mountain_range|ridge)$"]["name"];way(around:6000,${la},${lo})["natural"~"^(ridge|mountain_range)$"]["name"];);out center tags;`;
-    let els=[]; for(const u of OVERPASS){ try{ const r=await fetchT(u+'?data='+encodeURIComponent(q),60000); if(r.ok){ els=(await r.json()).elements||[]; break; } }catch(e){} }
     const tg=e=>e.tags||{}, nom=e=>tg(e)['name:ca']||tg(e).name;
     const esp=[...new Set(els.filter(e=>e.type==='area'&&(/protected_area|national_park/.test(tg(e).boundary||'')||tg(e).leisure==='nature_reserve')).map(nom))];
     const serres=[...new Set(els.filter(e=>(e.type==='area'||e.type==='way'||e.type==='node')&&/mountain_range|massif|ridge/.test(tg(e).natural||'')).map(nom))].slice(0,3);
@@ -656,11 +659,12 @@ async function briAuto(forca){ if(BRI_AUTO) return; BRI_AUTO=true; const st=t=>{
     const sector=br=>br>=315||br<45?'N':br<135?'E':br<225?'S':'O', pos=e=>e.lat!=null?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;
     const kmT=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(d<10000?1:0).replace('.',',')+' km';
     const pes={city:3,town:2,village:1}, R4={N:[],E:[],S:[],O:[]};
-    const cims=els.filter(e=>tg(e).natural==='peak'&&pos(e)).map(e=>{ const q=pos(e), d=hav([la,lo],q); return {t:'cim',n:nom(e),ele:parseFloat(String(tg(e).ele).replace(',','.'))||0,d,s:sector(rb(q[0],q[1]))}; }).filter(c=>c.d>800);
+    const dRuta=q=>{ let m=1e12; for(let i=0;i<P.length;i+=5){ const d=hav(P[i],q); if(d<m) m=d; } return m; };
+    const cims=els.filter(e=>tg(e).natural==='peak'&&pos(e)).map(e=>{ const q=pos(e), d=hav([la,lo],q); return {t:'cim',n:nom(e),ele:parseFloat(String(tg(e).ele).replace(',','.'))||0,d,dr:dRuta(q),s:sector(rb(q[0],q[1]))}; }).filter(c=>c.dr>600);
     const pobles=els.filter(e=>tg(e).place&&pos(e)).map(e=>{ const q=pos(e), d=hav([la,lo],q); return {t:'poble',n:nom(e),w:pes[tg(e).place]||0,pop:+tg(e).population||0,d,s:sector(rb(q[0],q[1]))}; }).filter(c=>c.d>500&&c.n!==muni);
     ['N','E','S','O'].forEach(c=>{ const cm=cims.filter(x=>x.s===c).sort((a,b)=>(b.ele-b.d/200)-(a.ele-a.d/200))[0];
       const pb=pobles.filter(x=>x.s===c).sort((a,b)=>(b.w*10+Math.log10(b.pop+10)*3-b.d/3000)-(a.w*10+Math.log10(a.pop+10)*3-a.d/3000))[0];
-      if(cm) R4[c].push(`${cm.n} (${Math.round(cm.ele)} m, a ${kmT(cm.d)})`); if(pb) R4[c].push(`${pb.n} (a ${kmT(pb.d)})`); });
+      if(cm) R4[c].push(`${cm.n} (${Math.round(cm.ele)} m)`); if(pb) R4[c].push(`${pb.n} (a ${kmT(pb.d)} del centre de la ruta)`); });
     const d=briDades(); let canvis=0;
     const posa=(k,v)=>{ if(v&&(forca||!d[k])){ d[k]=v; canvis++; } };
     posa('on',onTxt); ['N','E','S','O'].forEach(c=>posa('r'+c,R4[c].join(' · ')));
