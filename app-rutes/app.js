@@ -696,6 +696,9 @@ window.cobComposicio=cobImg;
 window.cobText=()=>{ const c=cobLlegeix(); return [c.auto?cobResumHTML(c.auto).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():'',c.txt||''].filter(Boolean).join('\n'); };
 let COBBUSY=false;
 function pintaCob(forca){ const el=$('cob'); if(!el) return; const c=cobLlegeix(), a=c.auto;
+  { const P=paisRuta(); if(P.id!=='cat'){ el.innerHTML=`<div class="caixa"><b>Emergències a ${esc(P.nom)}: ${esc(P.emerg)}</b><br><span class="nota">El mapa de cobertura teòrica del 112 només existeix per a Catalunya. Aquí, comprova la cobertura sobre el terreny (o amb el mapa de cobertura de l'operador) i porta un comunicador per satèl·lit (inReach o similar) si la zona és aïllada.</span></div>
+    <textarea id="cob-t" rows="3" placeholder="Notes de cobertura comprovades sobre el terreny" style="width:100%;margin-top:8px;font:inherit;border:1px solid #d9d3c6;border-radius:8px;padding:8px">${esc(c.txt||'')}</textarea>`;
+    $('cob-t').oninput=()=>{ const o=cobLlegeix(); o.txt=$('cob-t').value; try{ localStorage.setItem(COB_KEY,JSON.stringify(o)); }catch(e){} }; return; } }
   el.innerHTML=`<div id="cob-img"></div>
     <div id="cob-res">${a?cobResumHTML(a):'<p class="nota">Encara no s\'ha calculat la cobertura d\'aquesta ruta.</p>'}</div>
     <p class="nota">Groc: cobertura teòrica del 112 (qualsevol operador). Ruta en lila; en <b style="color:#d0021b">vermell</b>, els trams sense cobertura. Punts verds amb cobertura, vermells sense.${a?` Calculat el ${new Date(a.ts).toLocaleDateString((window.LOC||'ca-ES'),{day:'numeric',month:'short'})}.`:''}</p>
@@ -1203,21 +1206,66 @@ const IGN=(srv,capa,fmt)=>`https://www.ign.es/wmts/${srv}?SERVICE=WMTS&REQUEST=G
 const MAPES=[
   {id:'pnoa',nom:'Ortofoto PNOA (Espanya)',curt:'Ortofoto',url:IGN('pnoa-ma','OI.OrthoimageCoverage','image/jpeg'),zmax:17,attr:'© IGN · PNOA'},
   {id:'ignbase',nom:'Mapa base IGN (Espanya)',curt:'IGN base',url:IGN('ign-base','IGNBaseTodo','image/png'),zmax:17,attr:'© IGN'},
-  {id:'mtn',nom:'Topogràfic IGN · MTN (Espanya)',curt:'IGN MTN',url:IGN('mapa-raster','MTN','image/jpeg'),zmax:16,attr:'© IGN · MTN'},
-  {id:'icgc',nom:'Topogràfic ICGC (Catalunya)',curt:'ICGC',url:'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/topografic/MON3857NW/{z}/{x}/{y}.png',zmax:16,attr:'© ICGC CC BY 4.0'},
+  {id:'mtn',cors:true,cors:true,nom:'Topogràfic IGN · MTN (Espanya)',curt:'IGN MTN',url:IGN('mapa-raster','MTN','image/jpeg'),zmax:16,attr:'© IGN · MTN'},
+  {id:'icgc',cors:true,cors:true,nom:'Topogràfic ICGC (Catalunya)',curt:'ICGC',url:'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/topografic/MON3857NW/{z}/{x}/{y}.png',zmax:16,attr:'© ICGC CC BY 4.0'},
+  {id:'ignfr',nom:'Plan IGN (França)',curt:'IGN França',url:'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',zmax:18,attr:'© IGN France',cors:true},
+  {id:'swiss',nom:'Mapa nacional swisstopo (Suïssa)',curt:'swisstopo',url:'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg',zmax:18,attr:'© swisstopo',cors:true},
+  {id:'bmat',nom:'basemap.at (Àustria)',curt:'basemap.at',url:'https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png',zmax:18,attr:'© basemap.at'},
+  {id:'topplus',nom:'TopPlusOpen BKG (Alemanya i Europa central)',curt:'TopPlus',url:'https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web/default/WEBMERCATOR/{z}/{y}/{x}.png',zmax:18,attr:'© BKG (TopPlusOpen)',cors:true},
+  {id:'kartv',nom:'Topografisk Kartverket (Noruega)',curt:'Kartverket',url:'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',zmax:18,attr:'© Kartverket'},
+  {id:'esriimg',nom:'Foto aèria Esri (tot el món)',curt:'Esri foto',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',zmax:18,attr:'Foto © Esri, Maxar, Earthstar',cors:true,mon:true},
+  {id:'esritopo',nom:'Topogràfic Esri (tot el món)',curt:'Esri topo',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',zmax:18,attr:'© Esri, HERE, Garmin, USGS',cors:true,mon:true},
+  {id:'otm',nom:'OpenTopoMap (tot el món)',curt:'OpenTopoMap',url:'https://tile.opentopomap.org/{z}/{x}/{y}.png',zmax:17,attr:'© OpenTopoMap (CC-BY-SA)',cors:true,mon:true},
   {id:'cob112',nom:'Cobertura teòrica del 112 (Catalunya, groc = hi ha cobertura)',curt:'Cobertura 112',wms:COB_WMS+'&WIDTH=256&HEIGHT=256&BBOX={bbox}',url:'',zmax:16,attr:'Cobertura 112 © Generalitat (CTTI)'},
   {id:'strava',nom:'Heatmap de Strava (per on passa la gent)',curt:'Strava',attr:'© Strava (heatmap)',url:'',zmax:12}];
 const TZMAX=16, ZMIN=12, ZMAX=18;
 const MAPES_KEY='petjada-rutes-mapes-on';
 // a Catalunya, l'ICGC; a la resta, el topogràfic de l'IGN
 function aCatalunya(lat,lon){ return lat>40.5&&lat<42.9&&lon>0.15&&lon<3.35&&!(lat<41.0&&lon<0.6); }
-function mapesOn(){ let m=null; try{ m=JSON.parse(localStorage.getItem(MAPES_KEY)); }catch(e){}
-  if(!Array.isArray(m)||!m.length){ const p=RUTES[DIES[0]].pts[0]; m=[aCatalunya(p[0],p[1])?'icgc':'mtn']; }
+// països i zones: mapes recomanats i telèfon d'emergències (el país es detecta pel punt d'inici i es pot canviar)
+const PAISOS=[
+  {id:'cat',nom:'Catalunya',cc:'es',mapes:['icgc','mtn','pnoa'],emerg:'112',t:(a,o)=>aCatalunya(a,o)},
+  {id:'ad',nom:'Andorra',cc:'ad',mapes:['icgc','otm'],emerg:'112',bb:[42.42,1.40,42.66,1.79]},
+  {id:'pt',nom:'Portugal',cc:'pt',mapes:['otm','esritopo'],emerg:'112',bb:[36.9,-9.6,42.2,-6.2],t:(a,o)=>a>36.9&&a<42.2&&o>-9.6&&o<(a>41.9?-8.1:a>40.2?-6.8:a>38.8?-7.0:-7.4)},
+  {id:'es',nom:'Espanya',cc:'es',mapes:['mtn','ignbase','pnoa'],emerg:'112',t:(a,o)=>(a>35.9&&a<43.8&&o>-9.4&&o<3.35&&!(a>43.35&&o>-1.75)&&!(a>42.9&&o>-0.2))||(a>27.5&&a<29.5&&o>-18.3&&o<-13.3)||(a>38.6&&a<40.1&&o>1.1&&o<4.4)},
+  {id:'ch',nom:'Suïssa',cc:'ch',mapes:['swiss','otm'],emerg:'112 · rescat 1414 (Rega)',bb:[45.82,5.95,47.81,10.49]},
+  {id:'at',nom:'Àustria',cc:'at',mapes:['bmat','otm','topplus'],emerg:'112 · rescat de muntanya 140',bb:[46.37,9.53,49.02,17.16]},
+  {id:'si',nom:'Eslovènia',cc:'si',mapes:['otm','topplus'],emerg:'112',bb:[45.42,13.38,46.88,16.6]},
+  {id:'it',nom:'Itàlia',cc:'it',mapes:['otm','esritopo'],emerg:'112 (soccorso alpino 118)',bb:[36.6,6.6,47.1,18.6]},
+  {id:'fr',nom:'França',cc:'fr',mapes:['ignfr','otm'],emerg:'112',bb:[41.3,-5.2,51.1,9.6]},
+  {id:'de',nom:'Alemanya',cc:'de',mapes:['topplus','otm'],emerg:'112',bb:[47.27,5.87,55.06,15.04]},
+  {id:'no',nom:'Noruega',cc:'no',mapes:['kartv','otm'],emerg:'112 · ambulància 113',bb:[57.9,4.5,71.3,31.2]},
+  {id:'gr',nom:'Grècia',cc:'gr',mapes:['otm','esritopo'],emerg:'112',bb:[34.8,19.3,41.8,29.7]},
+  {id:'tr',nom:'Turquia',cc:'tr',mapes:['otm','esritopo'],emerg:'112',bb:[35.8,25.6,42.2,44.9]},
+  {id:'ma',nom:'Marroc',cc:'ma',mapes:['otm','esritopo'],emerg:'19 (policia) · 15 (ambulància) · 177 (gendarmeria)',bb:[27.6,-13.2,35.95,-1.0]},
+  {id:'np',nom:'Nepal',cc:'np',mapes:['otm','esritopo'],emerg:'100 (policia) · 102 (ambulància) · 1144 (policia turística)',bb:[26.3,80.0,30.5,88.3]},
+  {id:'pe',nom:'Perú',cc:'pe',mapes:['otm','esritopo'],emerg:'105 (policia) · 116 (bombers) · 106 (ambulància)',bb:[-18.4,-81.4,-0.03,-68.6]},
+  {id:'bo',nom:'Bolívia',cc:'bo',mapes:['otm','esritopo'],emerg:'110 (policia) · 118 (ambulància)',bb:[-22.9,-69.7,-9.6,-57.4]},
+  {id:'cl',nom:'Xile',cc:'cl',mapes:['otm','esritopo'],emerg:'133 (carabineros) · 131 (ambulància) · 132 (bombers)',bb:[-56,-75.8,-17.5,-67.0]},
+  {id:'ar',nom:'Argentina',cc:'ar',mapes:['otm','esritopo'],emerg:'911 · 107 (ambulància)',bb:[-55.1,-73.6,-21.7,-53.6]},
+  {id:'ec',nom:'Equador',cc:'ec',mapes:['otm','esritopo'],emerg:'911',bb:[-5.0,-81.1,1.5,-75.2]},
+  {id:'co',nom:'Colòmbia',cc:'co',mapes:['otm','esritopo'],emerg:'123',bb:[-4.3,-79.0,12.5,-66.8]},
+  {id:'mx',nom:'Mèxic',cc:'mx',mapes:['otm','esritopo'],emerg:'911',bb:[14.5,-118.4,32.7,-86.7]},
+  {id:'mon',nom:'Altres països',cc:'',mapes:['otm','esritopo','esriimg'],emerg:'112 (o el número local)'}];
+function paisDe(a,o){ return PAISOS.find(p=>p.t?p.t(a,o):p.bb?(a>=p.bb[0]&&a<=p.bb[2]&&o>=p.bb[1]&&o<=p.bb[3]):true); }
+const PAIS_KEY='petjada-pais-'+RUTA.id;
+const PAISA_KEY='petjada-paisauto-'+RUTA.id;
+function paisRuta(){ let id=null, au=null; try{ id=localStorage.getItem(PAIS_KEY); au=localStorage.getItem(PAISA_KEY); }catch(e){} const p0=RUTES[DIES[0]].pts[0];
+  return PAISOS.find(p=>p.id===id)||PAISOS.find(p=>p.id===au)||paisDe(p0[0],p0[1]); }
+// afina el país amb Nominatim (una sola vegada per ruta, amb connexió): la caixa aproximada falla a les fronteres
+(async()=>{ try{ if(localStorage.getItem(PAISA_KEY)||!navigator.onLine) return; const p0=RUTES[DIES[0]].pts[0], abans=paisRuta().id;
+  const j=await (await fetchT(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=3&lat=${p0[0]}&lon=${p0[1]}`,10000)).json();
+  const cc=(j.address&&j.address.country_code||'').toLowerCase(); if(!cc) return;
+  const p=cc==='es'&&aCatalunya(p0[0],p0[1])?PAISOS[0]:(PAISOS.find(x=>x.cc===cc&&x.id!=='cat')||PAISOS.find(x=>x.id==='mon'));
+  localStorage.setItem(PAISA_KEY,p.id); if(p.id!==abans&&!localStorage.getItem(PAIS_KEY)){ for(const [k,img] of M.imgs) img.remove(); M.imgs.clear(); dibuixaMapa(); try{ estatMapes(); }catch(e){} }
+}catch(e){} })();
+function mapesOn(){ let m=null; try{ m=JSON.parse(localStorage.getItem(MAPES_KEY+'-'+paisRuta().id)||(paisRuta().id==='cat'||paisRuta().id==='es'?localStorage.getItem(MAPES_KEY):'null')); }catch(e){}
+  if(!Array.isArray(m)||!m.length){ m=[paisRuta().mapes[0]]; }
   return MAPES.filter(x=>m.includes(x.id)).map(x=>x.id==='strava'?capaStrava(x):x); }
-function desaMapes(ids){ try{localStorage.setItem(MAPES_KEY,JSON.stringify(ids))}catch(e){} }
+function desaMapes(ids){ try{localStorage.setItem(MAPES_KEY+'-'+paisRuta().id,JSON.stringify(ids))}catch(e){} }
 const M={z:15,cx:null,cy:null,follow:true,imgs:new Map(),E:null,ptrs:new Map(),pinch:null};
 function wpx(lat,lon,z){const s=256*2**z, la=rad(lat); return [(lon+180)/360*s,(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*s];}
-function tileUrl(z,x,y,L){ L=L||mapesOn()[0]||MAPES[3];
+function tileUrl(z,x,y,L){ L=L||mapesOn()[0]||MAPES.find(m=>m.id==='otm');
   if(L.wms){ const E=20037508.342789244, s=2*E/2**z; return L.wms.replace('{bbox}',[-E+x*s,E-(y+1)*s,-E+(x+1)*s,E-y*s].map(v=>v.toFixed(2)).join(',')); }
   return L.url.replace('{z}',z).replace('{x}',x).replace('{y}',y);}
 function dibuixaMapa(E){
@@ -1533,8 +1581,15 @@ function dibuixaOSM(x0,y0,W,H){
 }
 (function(){
   { const el=$('c-mapes'), on=mapesOn().map(L=>L.id);
-    el.innerHTML=MAPES.slice().reverse().map(L=>`<label><input type="checkbox" value="${L.id}" ${on.includes(L.id)?'checked':''}> ${esc(L.nom)}</label>`).join('');
-    el.querySelectorAll('input').forEach(i=>i.onchange=()=>{ let ids=[...el.querySelectorAll('input:checked')].map(x=>x.value);
+    const P=paisRuta(), lab=L=>`<label><input type="checkbox" value="${L.id}" ${on.includes(L.id)?'checked':''}> ${esc(L.nom)}</label>`, cap=['cob112','strava'];
+    const rec=P.mapes.map(id=>MAPES.find(m=>m.id===id)).filter(Boolean), mon=MAPES.filter(m=>m.mon&&!P.mapes.includes(m.id)), alt=MAPES.filter(m=>!m.mon&&!cap.includes(m.id)&&!P.mapes.includes(m.id));
+    el.innerHTML=`<label class="camp" style="display:block;margin:4px 0 8px">País o zona de la ruta <select id="c-pais">${PAISOS.map(p=>`<option value="${p.id}" ${p.id===P.id?'selected':''}>${esc(p.nom)}</option>`).join('')}</select></label>`+
+      `<p class="nota" style="margin:2px 0">Capes (a sobre)</p>`+MAPES.filter(m=>cap.includes(m.id)&&(m.id!=='cob112'||P.id==='cat')).reverse().map(lab).join('')+
+      `<p class="nota" style="margin:8px 0 2px">Mapes recomanats a ${esc(P.nom)}</p>`+rec.map(lab).join('')+
+      (mon.length?`<p class="nota" style="margin:8px 0 2px">Tot el món</p>`+mon.map(lab).join(''):'')+
+      `<details style="margin-top:6px"><summary class="nota">Mapes d'altres països</summary>${alt.map(lab).join('')}</details>`;
+    $('c-pais').onchange=()=>{ try{ localStorage.setItem(PAIS_KEY,$('c-pais').value); }catch(e){} location.reload(); };
+    el.querySelectorAll('input[type=checkbox]').forEach(i=>i.onchange=()=>{ let ids=[...el.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);
       if(!ids.length){ i.checked=true; ids=[i.value]; }
       desaMapes(ids); for(const [k,img] of M.imgs){ img.remove(); } M.imgs.clear(); dibuixaMapa(); estatMapes(); }); } pintaStrava();
   try{ const c=JSON.parse(localStorage.getItem('petjada-rutes-capes')||'{}'); if(c.osm===false) OSM.on=false; if(c.snd===false) SND.on=false; if(c.pb===false) M.pb=false; if(c.op!=null) $('c-op').value=c.op; if(c.opa!=null) $('c-opa').value=c.opa; }catch(e){}

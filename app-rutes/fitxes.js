@@ -129,9 +129,9 @@ function svgPerfil(D,ds){ // etiquetes a dalt, en files, sense trepitjar-se; lí
   return g+'</svg>'; }
 
 // ---------- mapa topogràfic de l'app (ICGC a Catalunya, IGN MTN a la resta), amb les teselles incrustades ----------
-function capaTopo(){ const p=RUTES[DIES[0]].pts[0];
-  return aCatalunya(p[0],p[1])?{url:'https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/topografic/MON3857NW/{z}/{x}/{y}.png',zmax:16,attr:'Mapa topogràfic © Institut Cartogràfic i Geològic de Catalunya (CC BY 4.0)'}
-    :{url:MAPES.find(m=>m.id==='mtn').url,zmax:16,attr:'Mapa topogràfic © IGN · MTN'}; }
+function capaTopo(){ const P=paisRuta(), L=P.mapes.map(id=>MAPES.find(m=>m.id===id)).find(m=>m&&m.cors&&m.id!=='pnoa'&&m.id!=='esriimg')||MAPES.find(m=>m.id==='otm');
+  const at={icgc:'Mapa topogràfic © Institut Cartogràfic i Geològic de Catalunya (CC BY 4.0)',mtn:'Mapa topogràfic © IGN · MTN'}[L.id]||('Mapa '+L.attr);
+  return {url:L.url,zmax:Math.min(16,L.zmax||16),attr:at}; }
 const TSRC=new Map();
 async function tileSrc(u){ if(TSRC.has(u)) return TSRC.get(u); let s=u;
   try{ const r=await fetchT(u+(u.includes('?')?'&':'?')+'pjf=1',15000,{mode:'cors',cache:'no-store'}); if(r.ok){ const b=await r.blob(); s=await new Promise(res=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=()=>res(u); f.readAsDataURL(b); }); } }catch(e){}
@@ -234,7 +234,7 @@ async function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=
   h+=`<h2>Meteo</h2>${meteoClient(D)}`;
   if(o.c1||o.c2) h+=`<h2>Pla alternatiu</h2>${o.c1?`<div class="caixa"><b>Pla C1</b>${par(o.c1)}</div>`:''}${o.c2?`<div class="caixa"><b>Pla C2</b>${par(o.c2)}</div>`:''}`;
   h+=`<h2>Preu i condicions</h2><p><b>${eur(p.pp)} per persona${o.iva?', IVA inclòs':''}</b> (${o.persones} persones: ${eur(p.tot)} en total).</p>${llista(o.condicions)}`;
-  h+=`<div class="caixa alerta"><b>Emergències: 112</b> · Guia: ${esc(o.guia||'—')}${o.gtel?' · '+esc(o.gtel):''} · ${esc(o.empresa)}</div>`;
+  h+=`<div class="caixa alerta"><b>Emergències: ${esc(paisRuta().emerg)}</b> · Guia: ${esc(o.guia||'—')}${o.gtel?' · '+esc(o.gtel):''} · ${esc(o.empresa)}</div>`;
   return doc('Fitxa client · '+RUTA.nom,h); }
 
 async function fitxaGuia(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.nivell||nivellAuto(D);
@@ -255,7 +255,7 @@ async function fitxaGuia(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.
     h+=`<h3>Coordenades dels punts (UTM 31N ETRS89)</h3><table class="t"><thead><tr><th>Punt</th><th>X</th><th>Y</th><th>Alt.</th><th>Lat, lon</th></tr></thead><tbody>${x.rows.map(r=>{ const q=x.q.p[r.w.i], u=utm(q[0],q[1]); return `<tr><td>${esc(r.w.k)} ${esc(nomP(r.w))}</td><td>${Math.round(u[0])}</td><td>${Math.round(u[1])}</td><td>${Math.round(q[2])}</td><td>${q[0].toFixed(5)}, ${q[1].toFixed(5)}</td></tr>`; }).join('')}</tbody></table>`; }
   h+=`<h2 class="salt">Plans alternatius (pla C)</h2>${o.c1?`<div class="caixa"><b>Pla C1</b>${par(o.c1)}</div>`:'<p class="nota">Pla C1 sense omplir.</p>'}${o.c2?`<div class="caixa"><b>Pla C2</b>${par(o.c2)}</div>`:''}`;
   const T=(RUTA.tels||[]);
-  h+=`<h2>Telèfons</h2><table class="t tel"><tbody><tr><td><b>Emergències</b></td><td><b>112</b></td><td>Bombers (GRAE), SEM, Mossos</td></tr>${o.gtel?`<tr><td>Guia · ${esc(o.guia)}</td><td>${esc(o.gtel)}</td><td></td></tr>`:''}${ext.tel?`<tr><td>Contacte extern · ${esc(ext.nom||'')}</td><td>${esc(ext.tel)}</td><td>sap la ruta i l'hora de tornada</td></tr>`:''}${T.map(t=>`<tr><td>${esc(t.nom)}</td><td>${esc(t.tel)}</td><td>${esc(t.nota||'')}</td></tr>`).join('')}</tbody></table>${RUTA.acces?`<p class="nota">${esc(typeof RUTA.acces==='string'?RUTA.acces:JSON.stringify(RUTA.acces))}</p>`:''}`;
+  h+=`<h2>Telèfons</h2><table class="t tel"><tbody><tr><td><b>Emergències</b></td><td><b>${esc(paisRuta().emerg)}</b></td><td>${paisRuta().id==='cat'?'Bombers (GRAE), SEM, Mossos':paisRuta().id==='es'?'Guàrdia Civil (GREIM), serveis d\'emergència':'serveis d\'emergència i rescat del país'}</td></tr>${o.gtel?`<tr><td>Guia · ${esc(o.guia)}</td><td>${esc(o.gtel)}</td><td></td></tr>`:''}${ext.tel?`<tr><td>Contacte extern · ${esc(ext.nom||'')}</td><td>${esc(ext.tel)}</td><td>sap la ruta i l'hora de tornada</td></tr>`:''}${T.map(t=>`<tr><td>${esc(t.nom)}</td><td>${esc(t.tel)}</td><td>${esc(t.nota||'')}</td></tr>`).join('')}</tbody></table>${RUTA.acces?`<p class="nota">${esc(typeof RUTA.acces==='string'?RUTA.acces:JSON.stringify(RUTA.acces))}</p>`:''}`;
   { let cob=null; try{ cob=window.cobComposicio?await cobComposicio():null; }catch(e){} const ct=window.cobText?cobText():'';
     if(cob||ct) h+=`<h2>Cobertura del 112</h2>${cob?`<img src="${cob}" style="width:100%;border:1px solid #888;border-radius:6px" alt="">`:''}${ct?par(ct):''}<p class="nota">Cobertura teòrica del 112 (Generalitat de Catalunya, CTTI): no són mesures sobre el terreny.</p>`; }
   h+=`<div class="dues"><div><h2>Material de grup</h2>${llista(o.grup.replace(/ · /g,'\n'))}</div><div><h2>Abans de sortir</h2><ul><li>Meteo: isòbares i fronts (setmana abans), taula per punts i avisos (3 dies abans), radar el matí</li><li>Restriccions d'accés al medi natural i incendis</li><li>Reserves i telèfons del pla C confirmats</li><li>Salut, al·lèrgies i material de cada client</li><li>Contacte extern avisat amb l'hora de tornada</li><li>Mapes descarregats a l'app i bateria carregada</li></ul></div></div>`;
@@ -438,7 +438,7 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
   // ---- peu: track i emergències ----
   { const tp=PH-M-B.hPeu; pg.drawRectangle({x:M,y:Y(tp+B.hPeu),width:W,height:B.hPeu,color:C.tarc,borderColor:C.tar,borderWidth:1.2});
     const lt='Descarregar el track (GPX)', lw=amp(lt,FB,fs)+16; pg.drawRectangle({x:M+6,y:Y(tp+B.hPeu-5),width:lw,height:B.hPeu-10,color:C.verd}); txt(lt,M+14,tp+B.hPeu/2-fs*0.45,FB,fs,C.blanc); link(M+6,tp+5,lw,B.hPeu-10,gpxU);
-    const e1='Emergències: 112', e2=` · Guia: ${o.guia||'—'}${o.gtel?' · '+o.gtel:''} · ${o.empresa||''}`; let ex=M+lw+16; const ey=tp+B.hPeu/2-fs*0.5;
+    const e1='Emergències: '+paisRuta().emerg, e2=` · Guia: ${o.guia||'—'}${o.gtel?' · '+o.gtel:''} · ${o.empresa||''}`; let ex=M+lw+16; const ey=tp+B.hPeu/2-fs*0.5;
     txt(e1,ex,ey,FB,fs*1.1,C.verm); ex+=amp(e1,FB,fs*1.1); txt(e2,ex,ey,F,fs); if(o.gtel){ const tw=amp(e2,F,fs); link(ex,ey-2,tw,fs*1.4,'tel:'+String(o.gtel).replace(/[^\d+]/g,'')); } }
   const bytes=await doc.save(); return {bytes,cabut:t<=PH-M-B.hPeu+2,gpx:gpxClientText(D),maps,gpxU,o,D}; }
 

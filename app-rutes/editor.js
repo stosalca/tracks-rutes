@@ -72,7 +72,7 @@ function pintaNou(){ const el=$('ed-nou'); if(!R0||!R0.nou){ el.innerHTML=''; re
     <div class="ed-fila"><label class="camp">Títol del dia<input id="ed-ntit" value="${esc(d.titol)}"></label><label class="camp">Data<input type="date" id="ed-ndat" value="${esc(d.data)}"></label></div>
     <div class="ed-fila"><label class="camp">Sortida<input type="time" id="ed-nsor" value="${esc(d.sortida)}"></label><label class="camp">Hora objectiu d'arribada<input type="time" id="ed-nobj" value="${esc(d.objectiu)}"></label></div>
     <div class="botons"><button class="btn s" id="ed-ndia">+ Afegir un dia</button>${R0.dies.length>1?'<button class="btn s" id="ed-ndel">Treure aquest dia</button>':''}<button class="btn s" id="ed-gps">📍 La meva posició</button></div>
-    <div class="ed-fila" style="margin-top:6px"><input id="ed-cerca" placeholder="Cerca un lloc (poble, cim, refugi, pàrquing…)" style="flex:1;padding:8px;border:1px solid #d9d3c6;border-radius:8px;font:inherit"><button class="btn s" id="ed-cercab">Cercar</button></div>
+    <div class="ed-fila" style="margin-top:6px"><select id="ed-pais" title="País o zona" style="padding:8px;border:1px solid #d9d3c6;border-radius:8px;font:inherit;max-width:42%">${PAISOS.map(p=>`<option value="${p.id}" ${p.id===paisRuta().id?'selected':''}>${esc(p.nom)}</option>`).join('')}</select><input id="ed-cerca" placeholder="Cerca un lloc (poble, cim, refugi, pàrquing…)" style="flex:1;padding:8px;border:1px solid #d9d3c6;border-radius:8px;font:inherit"><button class="btn s" id="ed-cercab">Cercar</button></div>
     <div id="ed-cerca-r"></div>
     <label class="chk"><input type="checkbox" id="ed-pbauto" checked> Calcular plans B i punts de pas automàtics en desar</label>`;
   const bind=()=>{ R0.nom=$('ed-nnom').value; d.titol=$('ed-ntit').value||d.titol; d.data=$('ed-ndat').value; d.sortida=$('ed-nsor').value||'09:00'; d.objectiu=$('ed-nobj').value||'17:00'; $('ed-nom').textContent=R0.nom; canvis=true; };
@@ -81,10 +81,11 @@ function pintaNou(){ const el=$('ed-nou'); if(!R0||!R0.nou){ el.innerHTML=''; re
   if($('ed-ndel')) $('ed-ndel').onclick=()=>{ if(!confirm('Treure aquest dia?')) return; R0.dies=R0.dies.filter(x=>x.key!==dia); R0.dies.forEach((x,i)=>{ if(/^Dia \d+$/.test(x.titol)) x.titol='Dia '+(i+1); }); dia=R0.dies[0].key; obre(); };
   $('ed-gps').onclick=()=>{ if(!navigator.geolocation) return; log('Buscant la posició…'); navigator.geolocation.getCurrentPosition(p=>{ const c=wpx(p.coords.latitude,p.coords.longitude,15); M.z=15; M.cx=c[0]; M.cy=c[1]; log(''); dibuixa(); },()=>log('No s\'ha pogut saber la posició.'),{enableHighAccuracy:true,timeout:15000}); };
   const cerca=async()=>{ const q=$('ed-cerca').value.trim(); if(!q) return; const r=$('ed-cerca-r'); r.innerHTML='<p class="nota">Cercant…</p>';
-    try{ const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=ca&countrycodes=es,ad,fr,it,pt&q='+encodeURIComponent(q))).json();
+    try{ const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=ca'+(edPais().cc?'&countrycodes='+edPais().cc:'')+'&q='+encodeURIComponent(q))).json();
       r.innerHTML=j.length?j.map((x,i)=>`<button class="btn s" data-i="${i}">${esc(x.display_name)}</button>`).join(''):'<p class="nota">No he trobat res.</p>';
       r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const x=j[+b.dataset.i], c=wpx(+x.lat,+x.lon,15); M.z=15; M.cx=c[0]; M.cy=c[1]; r.innerHTML=''; dibuixa(); avis('Toca el mapa al punt de sortida.'); }); }
     catch(e){ r.innerHTML='<p class="nota">Sense connexió per cercar.</p>'; } };
+  $('ed-pais').onchange=()=>{ const p=edPais(); try{ localStorage.setItem(EDK,JSON.stringify([p.mapes[0]])); }catch(e){} pintaCapesMapa(); dibuixa(); avis('Mapa de '+p.nom+': '+(MAPES.find(m=>m.id===p.mapes[0])||{}).nom+'. Cerca un lloc per anar-hi.'); };
   $('ed-cercab').onclick=cerca; $('ed-cerca').onkeydown=e=>{ if(e.key==='Enter') cerca(); }; }
 $('ed-m-nou').onclick=novaRuta;
 $('ed-m-ed').onclick=()=>{ if(canvis&&!confirm('Descartar els canvis sense desar?')) return; R0=null; avis(''); log(''); obre(); };
@@ -192,7 +193,8 @@ function centra(){ const P=R0?D().pts:[]; if(!P.length) return; const el=$('ed-m
   let z=17; for(;z>9;z--){ const a=wpx(N,Wl,z), b=wpx(S,E,z); if(b[0]-a[0]<W*0.85&&b[1]-a[1]<H*0.85) break; }
   const c=wpx((S+N)/2,(Wl+E)/2,z); M.z=z; M.cx=c[0]; M.cy=c[1]; }
 const EDK='petjada-editor-mapes';
-const ED_MAPES=MAPES.slice(0,4).concat([{id:'otm',nom:'OpenTopoMap (tot el món)',curt:'OpenTopoMap',url:'https://tile.opentopomap.org/{z}/{x}/{y}.png',zmax:17}],MAPES.slice(4));
+const ED_MAPES=MAPES;
+const edPais=()=>PAISOS.find(p=>p.id===($('ed-pais')||{}).value)||paisRuta();
 function capesOn(){ let ids=null; try{ ids=JSON.parse(localStorage.getItem(EDK)); }catch(e){} if(!Array.isArray(ids)||!ids.length) ids=(typeof mapesOn==='function'?mapesOn():[]).map(L=>L.id); if(!ids.length) ids=['icgc'];
   return ED_MAPES.filter(L=>ids.includes(L.id)).map(L=>L.id==='strava'&&typeof capaStrava==='function'?capaStrava(L):L); }
 function pintaCapesMapa(){ const on=capesOn().map(L=>L.id), el=$('ed-capes');

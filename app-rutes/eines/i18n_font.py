@@ -378,6 +378,10 @@ FULL = [
 ('Descarregar el PDF','Descargar el PDF','Download the PDF','Télécharger le PDF','Scarica il PDF'),
 ('Enviar només el missatge amb els enllaços','Enviar solo el mensaje con los enlaces','Send only the message with the links','Envoyer seulement le message avec les liens','Invia solo il messaggio con i link'),
 ('Part de la foto que es veu a la capçalera','Parte de la foto que se ve en la cabecera','Part of the photo shown in the header','Partie de la photo visible dans l\'en-tête','Parte della foto visibile nell\'intestazione'),
+("País o zona de la ruta","País o zona de la ruta","Country or area of the route","Pays ou zone de l'itinéraire","Paese o zona del percorso"),
+("Capes (a sobre)","Capas (encima)","Overlays (on top)","Calques (au-dessus)","Livelli (sopra)"),
+("Tot el món","Todo el mundo","Worldwide","Monde entier","Tutto il mondo"),
+("Mapes d'altres països","Mapas de otros países","Maps of other countries","Cartes d'autres pays","Mappe di altri paesi"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
