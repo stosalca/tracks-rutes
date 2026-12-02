@@ -135,7 +135,8 @@ function onBru(e){ let h=null;
 let RUMB_PINT=0;
 function posaRumb(){ const t=Date.now(); if(t-RUMB_PINT<120) return; RUMB_PINT=t; const h=rumbActual(), f=document.getElementById('jo-fl'), c=document.getElementById('jo-con');
   if(h==null) return; if(!f){ if(typeof dibuixaMapa==='function'&&lastFix&&!prova) try{ dibuixaMapa(); }catch(e){} return; }
-  f.setAttribute('transform','rotate('+h+')'); if(c){ c.setAttribute('transform','rotate('+h+')'); c.setAttribute('opacity','.16'); } }
+  f.setAttribute('transform','rotate('+h+')'); if(c){ c.setAttribute('transform','rotate('+h+')'); c.setAttribute('opacity','.16'); }
+  if(M.follow&&(M.hDib==null||Math.abs(((h-M.hDib+540)%360)-180)>30)&&t-(M.tDib||0)>1500){ M.tDib=t; try{ dibuixaMapa(); }catch(e){} } }
 let RUMB_ESC=false;
 function bruixolaOn(){ if(!RUMB_ESC){ RUMB_ESC=true; if('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute',onBru,true); window.addEventListener('deviceorientation',onBru,true); }
   if(RUMB.ok) return;
@@ -1222,7 +1223,11 @@ function tileUrl(z,x,y,L){ L=L||mapesOn()[0]||MAPES[3];
 function dibuixaMapa(E){
   if(E) M.E=E; E=M.E; if(!E) return;
   const el=$('tmap'), W=el.clientWidth, H=el.clientHeight; if(!W) return;
-  if(M.follow||M.cx==null) [M.cx,M.cy]=(gpsBo()&&!PRINT)?wpx(lastFix.lat,lastFix.lon,M.z):wpx(E.lat,E.lon,M.z);
+  // seguiment com al Land: centrat en la nostra posició, zoom automàtic segons la velocitat i una mica de mapa per davant
+  if(M.follow&&gpsBo()&&!PRINT&&M.autoZ!==false){ const v=lastFix.speed||0, zt=v>6?14:v>2.2?15:16; if(zt!==M.z) M.z=zt; }
+  if(M.follow||M.cx==null){ if(gpsBo()&&!PRINT){ [M.cx,M.cy]=wpx(lastFix.lat,lastFix.lon,M.z); const h=rumbActual(); M.hDib=h;
+      if(M.follow&&h!=null){ const r=h*Math.PI/180, d=Math.min(W,H)*0.22; M.cx+=Math.sin(r)*d; M.cy-=Math.cos(r)*d; } }
+    else [M.cx,M.cy]=wpx(E.lat,E.lon,M.z); }
   const x0=M.cx-W/2, y0=M.cy-H/2, keep=new Set(), cont=$('tiles'), ON=mapesOn();
   ON.forEach((L,li)=>{ const tz=Math.min(M.z,L.zmax), ts=256*2**(M.z-tz), n=2**tz;
   for(let tx=Math.floor(x0/ts);tx<=Math.floor((x0+W)/ts);tx++) for(let ty=Math.floor(y0/ts);ty<=Math.floor((y0+H)/ts);ty++){
@@ -1270,7 +1275,7 @@ function dibuixaMapa(E){
   $('m-seg').classList.toggle('on',M.follow);
 }
 function zoomMapa(dz,fx,fy){
-  const z=Math.max(ZMIN,Math.min(ZMAX,M.z+dz)); if(z===M.z||M.cx==null) return;
+  const z=Math.max(ZMIN,Math.min(ZMAX,M.z+dz)); if(z===M.z||M.cx==null) return; M.autoZ=false;
   const el=$('tmap'), W=el.clientWidth, H=el.clientHeight, f=2**(z-M.z);
   // manté fix el punt sota el dit (fx,fy) o el centre
   const px=(fx??W/2)-W/2, py=(fy??H/2)-H/2;
@@ -1285,12 +1290,13 @@ function zoomMapa(dz,fx,fy){
     else if(M.ptrs.size===2&&M.pinch){ const [a,b]=[...M.ptrs.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]), r=el.getBoundingClientRect();
       const fx=(a[0]+b[0])/2-r.left, fy=(a[1]+b[1])/2-r.top;
       if(d/M.pinch>1.45){zoomMapa(1,fx,fy);M.pinch=d;} else if(d/M.pinch<0.69){zoomMapa(-1,fx,fy);M.pinch=d;} }});
-  const up=e=>{M.ptrs.delete(e.pointerId); if(M.ptrs.size<2) M.pinch=null;};
+  // si movem el mapa amb el dit, al cap de 20 s torna a seguir la nostra posició (com al Land)
+  const up=e=>{M.ptrs.delete(e.pointerId); if(M.ptrs.size<2) M.pinch=null; clearTimeout(M.tRec); if(!M.follow) M.tRec=setTimeout(()=>{ if(!M.follow&&gpsBo()){ M.follow=true; dibuixaMapa(); } },20000); };
   el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   el.addEventListener('dblclick',e=>{const r=el.getBoundingClientRect(); zoomMapa(1,e.clientX-r.left,e.clientY-r.top);});
   el.addEventListener('wheel',e=>{e.preventDefault(); const r=el.getBoundingClientRect(); zoomMapa(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top);},{passive:false});
   $('m-in').onclick=e=>{e.stopPropagation();zoomMapa(1)}; $('m-out').onclick=e=>{e.stopPropagation();zoomMapa(-1)};
-  $('m-seg').onclick=e=>{e.stopPropagation();M.follow=true;dibuixaMapa();};
+  $('m-seg').onclick=e=>{e.stopPropagation();M.follow=true;M.autoZ=true;dibuixaMapa();};
   ['m-in','m-out','m-seg','m-bru'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));
   window.addEventListener('resize',()=>dibuixaMapa());
 })();
@@ -1647,7 +1653,7 @@ function aplicaB(q){
 function onErr(e){ $('gps').className='pill ko'; $('gps').textContent=e.code===1?'Permís de GPS denegat':'Sense senyal GPS'; }
 function gpsOn(){
   if(!('geolocation' in navigator)){onErr({code:2});return}
-  bruixolaOn();
+  bruixolaOn(); M.follow=true; M.autoZ=true;
   if(gpsWatch!=null) return;
   $('gps').className='pill av'; $('gps').textContent='Buscant GPS…';
   gpsWatch=navigator.geolocation.watchPosition(onFix,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
