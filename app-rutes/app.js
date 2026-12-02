@@ -1816,7 +1816,7 @@ function canviaDia(d){dia=d; st.dia=d; save(); R=prepara(d); pos=null; pintaPara
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>canviaDia(b.dataset.d));
 $('b-gps').onclick=gpsOn;
 $('b-inici').onclick=()=>{const s=ds();
-  if(!s.inici){s.inici=Date.now();save();render();gpsOn(); if(window.actInicia) actInicia(s.inici); return}
+  if(!s.inici){s.inici=Date.now();save();render();gpsOn(); return} // la gravació de l'activitat només comença si l'usuari la inicia
   editaInici();};
 function editaInici(){
   const s=ds(), inp=document.createElement('input'); inp.type='time'; inp.value=rel(new Date(s.inici));

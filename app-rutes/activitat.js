@@ -84,7 +84,7 @@ $('act-esb').onclick=()=>{ const b=$('act-esb');
 document.querySelectorAll('#tabs-dies button').forEach(x=>x.addEventListener('click',()=>setTimeout(pinta,50)));
 setInterval(()=>{ if(!document.hidden) pinta(); },30000);
 // si la ruta ja s'havia iniciat abans d'aquesta versió i no hi ha registre, en comença un
-{ const s=st[dia]||{}; if(s.inici&&!actual()&&Date.now()-s.inici<14*3600e3) actInicia(s.inici); }
+// (ja no comença sola en iniciar la ruta: només amb el botó «Començar a gravar»)
 pinta();
 window.actResum=()=>{ const a=actual(); return a?resum(a):null; };
 })();
