@@ -144,6 +144,15 @@ function bruixolaOn(){ if(!RUMB_ESC){ RUMB_ESC=true; if('ondeviceorientationabso
   else RUMB.ok=true; }
 // a l'iPhone el permís de la brúixola només es pot demanar en tocar: es demana al primer toc a la pantalla
 document.addEventListener('click',function pr(){ bruixolaOn(); if(RUMB.ok) document.removeEventListener('click',pr,true); },true);
+// botó 🧭 del mapa: demana el permís (iPhone) i comprova que arribin dades de la brúixola
+function avisMapa(t,ms){ const e=document.getElementById('m-avis'); if(!e) return; e.textContent=t; e.hidden=false; clearTimeout(avisMapa.t); avisMapa.t=setTimeout(()=>{ e.hidden=true; },ms||6000); }
+function botoBru(){ const b=document.getElementById('m-bru'); if(!b) return; b.classList.toggle('on',RUMB.bru!=null&&Date.now()-RUMB.tsB<4000); }
+setInterval(botoBru,3000);
+document.addEventListener('click',e=>{ if(!e.target.closest||!e.target.closest('#m-bru')) return;
+  const t0=Date.now(); RUMB.ok=false; RUMB_ESC=false; bruixolaOn(); avisMapa('Activant la brúixola…',3000);
+  setTimeout(()=>{ botoBru(); if(RUMB.tsB>t0){ avisMapa('Brúixola activa: la fletxa blava apunta cap on mira el mòbil. Si s\'equivoca, fes un 8 a l\'aire amb el mòbil per calibrar-la.'); if(lastFix&&!prova) dibuixaMapa(); }
+    else if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function') avisMapa('L\'iPhone no dona la brúixola: torna a tocar 🧭 i respon «Permetre». Si abans vas dir «No permetre», tanca l\'app del tot, torna-la a obrir i toca 🧭. Mentrestant, la fletxa sortirà quan caminis.',12000);
+    else avisMapa('Aquest navegador no dona la brúixola a l\'app. La fletxa sortirà quan caminis (direcció del GPS). Prova-ho amb Chrome o Safari.',10000); },1600); },true);
 
 // ---------- posició real i fora de ruta ----------
 const FORA_M=45;
@@ -1282,7 +1291,7 @@ function zoomMapa(dz,fx,fy){
   el.addEventListener('wheel',e=>{e.preventDefault(); const r=el.getBoundingClientRect(); zoomMapa(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top);},{passive:false});
   $('m-in').onclick=e=>{e.stopPropagation();zoomMapa(1)}; $('m-out').onclick=e=>{e.stopPropagation();zoomMapa(-1)};
   $('m-seg').onclick=e=>{e.stopPropagation();M.follow=true;dibuixaMapa();};
-  ['m-in','m-out','m-seg'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));
+  ['m-in','m-out','m-seg','m-bru'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));
   window.addEventListener('resize',()=>dibuixaMapa());
 })();
 
