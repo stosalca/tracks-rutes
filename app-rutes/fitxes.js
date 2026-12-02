@@ -26,6 +26,7 @@ sec.innerHTML=`<h2>Fitxes de la ruta activa <b data-noi18n>${esc(RUTA.nom)}</b><
 ${camps.map(([k,l,t])=>`<label class="camp">${l}<input id="fx-${k}" ${t?`type="${t}"`:''} ${t==='number'?'min="0" step="any"':''}></label>`).join('')}
 <div class="camp" style="margin:8px 0 4px">Imatge de capçalera de la fitxa del client <span class="nota">(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)</span></div>
 <div id="fx-img-sel" class="nota"></div>
+<label class="camp">Part de la foto que es veu a la capçalera <select id="fx-imgPos"><option value="mig">Mig</option><option value="dalt">Dalt</option><option value="baix">Baix</option></select></label>
 <div class="botons"><button class="btn s" id="fx-img-bus">Buscar fotos de la zona</button><label class="btn s" style="text-align:center;cursor:pointer">Pujar una foto meva<input type="file" id="fx-img-up" accept="image/*" hidden></label><button class="btn s" id="fx-img-x">Sense imatge</button></div>
 <div id="fx-img-ll" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0"></div>
 <div id="fx-dest"></div>
@@ -48,9 +49,9 @@ function pintaDest(){ const D=(RUTA.fitxa&&RUTA.fitxa.dest)||destDefecte();
       return `<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" class="fxd-c" data-dk="${k}" data-wk="${esc(w.k)}" ${on?'checked':''} style="width:20px;height:20px;flex:none">
         <input class="fxd-t" data-dk="${k}" data-wk="${esc(w.k)}" value="${esc(on?D[k][w.k]:nomDest(w))}" data-noi18n style="flex:1;min-width:0;padding:6px;border:1px solid #d9d3c6;border-radius:8px;font:inherit"><small class="nota" style="flex:none">${Math.round(RUTES[k].pts[w.i][2])} m</small></div>`; }).join('')).join(''); }
 function llegeixDest(){ const o={}; document.querySelectorAll('#fx-dest .fxd-c').forEach(c=>{ const k=c.dataset.dk; o[k]=o[k]||{}; if(c.checked){ const t=document.querySelector(`#fx-dest .fxd-t[data-dk="${k}"][data-wk="${window.CSS.escape(c.dataset.wk)}"]`); o[k][c.dataset.wk]=(t&&t.value.trim())||c.dataset.wk; } }); return o; }
-const llegeixF=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>{ const e=$('fx-'+k); o[k]=e.type==='number'?(+e.value||0):e.value; }); o.iva=$('fx-iva').checked; o.ivaPct=+$('fx-ivaPct').value||0; if($('fx-dest').children.length) o.dest=llegeixDest(); return o; };
+const llegeixF=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>{ const e=$('fx-'+k); o[k]=e.type==='number'?(+e.value||0):e.value; }); o.iva=$('fx-iva').checked; o.ivaPct=+$('fx-ivaPct').value||0; o.imgPos=$('fx-imgPos').value||'mig'; if($('fx-dest').children.length) o.dest=llegeixDest(); return o; };
 const desaF=()=>{ RUTA.fitxa=llegeixF(); try{ const r=carregaRutaG(RUTA.id); if(r){ r.fitxa=RUTA.fitxa; desaRutaG(r); } }catch(e){} total(); };
-const omple=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>$('fx-'+k).value=o[k]??''); $('fx-iva').checked=!!o.iva; $('fx-ivaPct').value=o.ivaPct; pintaDest(); total(); };
+const omple=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>$('fx-'+k).value=o[k]??''); $('fx-iva').checked=!!o.iva; $('fx-ivaPct').value=o.ivaPct; $('fx-imgPos').value=o.imgPos||'mig'; pintaDest(); total(); };
 const eur=x=>x.toLocaleString('ca-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 function preus(o){ const tot=o.preu*o.persones, b=o.iva?tot/(1+o.ivaPct/100):tot, iv=o.iva?tot-b:tot*o.ivaPct/100;
   return {tot:o.iva?tot:tot+iv,base:b,iv,pp:o.iva?o.preu:o.preu*(1+o.ivaPct/100)}; }
@@ -88,6 +89,7 @@ $('fx-img-bus').onclick=async()=>{ const el=$('fx-img-ll'); el.innerHTML='<p cla
 $('fx-img-x').onclick=()=>desaImg({cap:true});
 $('fx-img-up').onchange=async()=>{ const f=$('fx-img-up').files[0]; if(!f) return; const src=await llegeixImatge(f,1600,0.82); desaImg({src,thumb:src,credit:'Foto: '+(llegeixF().empresa||'Petjada'),propia:true}); };
 pintaImgSel();
+$('fx-imgPos').onchange=()=>desaF();
 
 // ---------- dades de la ruta per dia ----------
 const f1=x=>x.toFixed(1).replace('.',','), f2=x=>x.toFixed(2).replace('.',',');
@@ -321,15 +323,10 @@ async function topoJpeg(html,pxW){ const box=document.createElement('div'); box.
   const u=URL.createObjectURL(new Blob([sv.outerHTML],{type:'image/svg+xml'})); const im=await carregaImg(u); if(im) g.drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(u);
   return {url:cv.toDataURL('image/jpeg',0.86),ratio:Fh/Fw}; }
 // foto de capçalera retallada a la mida de la capçalera
-async function capJpeg(src,ratio){ const im=await carregaImg(src); if(!im) return null; const W=1600, H=Math.round(W*ratio), cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
-  // fons: la mateixa foto, omplint la franja i desenfocada (reduïda i ampliada)
-  const pc=document.createElement('canvas'); pc.width=48; pc.height=Math.max(8,Math.round(48*ratio)); const pg2=pc.getContext('2d');
-  const r0=Math.max(pc.width/im.width,pc.height/im.height); pg2.drawImage(im,(pc.width-im.width*r0)/2,(pc.height-im.height*r0)/2,im.width*r0,im.height*r0);
-  g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(pc,0,0,W,H); g.fillStyle='rgba(20,28,18,0.35)'; g.fillRect(0,0,W,H);
-  // la foto sencera, ajustada a l'alçada de la franja, a la dreta
-  const r=Math.min(W/im.width,H/im.height), w=im.width*r, h=im.height*r; g.drawImage(im,W-w,(H-h)/2,w,h);
-  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0.35,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(20,28,18,0.75)'); g.fillStyle=gr; g.fillRect(0,0,W,H);
-  try{ return cv.toDataURL('image/jpeg',0.85); }catch(e){ return null; } }
+async function capJpeg(src,ratio,pos){ const im=await carregaImg(src); if(!im) return null; const W=1600, H=Math.round(W*ratio), cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const r=Math.max(W/im.width,H/im.height), w=im.width*r, h=im.height*r; g.drawImage(im,(W-w)/2,(H-h)*(pos==null?0.45:pos),w,h);
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0.3,'rgba(0,0,0,0.05)'); gr.addColorStop(1,'rgba(20,28,18,0.85)'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  try{ return cv.toDataURL('image/jpeg',0.82); }catch(e){ return null; } }
 const pagesUrl=path=>{ const [u,r]=(typeof ghConf==='function'&&ghConf().repo||'stosalca/tracks-rutes').trim().split('/'); return `https://${u}.github.io/${r}/`+path.split('/').map(encodeURIComponent).join('/'); };
 const gpxClientNom=()=>slugRuta(RUTA.nom)+'_client.gpx';
 function gpxClientText(D){ const multi=D.length>1, trks=[], wps=[];
@@ -379,7 +376,7 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
   const lh=fs*1.3, ratio=Math.max(0.33,Math.min(1.15,B.hMap/colW));
   // ---- capçalera ----
   let t=M;
-  if(IM){ const cj=await capJpeg(IM.src,HH/W); if(cj){ const im=await doc.embedJpg(cj); pg.drawImage(im,{x:M,y:Y(t+HH),width:W,height:HH}); } else pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd}); }
+  if(IM){ const cj=await capJpeg(IM.src,HH/W,{dalt:0,mig:0.5,baix:1}[o.imgPos]); if(cj){ const im=await doc.embedJpg(cj); pg.drawImage(im,{x:M,y:Y(t+HH),width:W,height:HH}); } else pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd}); }
   else pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd});
   { const preuT=String(o.preu).replace('.',',')+' € / persona', ivaT=o.iva?'IVA inclòs':'+ IVA ('+o.ivaPct+' %)', pw=Math.max(amp(preuT,FB,14),amp(ivaT,F,8.5));
     let ts=20, tl; for(;;){ tl=wrap(RUTA.nom,FB,ts,W-pw-40); const bh=9+4+tl.length*ts*1.12+4+9; if((tl.length<=2&&bh<=HH-16)||ts<=12) break; ts-=1; }

@@ -377,6 +377,7 @@ FULL = [
 ('Compartir per WhatsApp…','Compartir por WhatsApp…','Share via WhatsApp…','Partager par WhatsApp…','Condividi su WhatsApp…'),
 ('Descarregar el PDF','Descargar el PDF','Download the PDF','Télécharger le PDF','Scarica il PDF'),
 ('Enviar només el missatge amb els enllaços','Enviar solo el mensaje con los enlaces','Send only the message with the links','Envoyer seulement le message avec les liens','Invia solo il messaggio con i link'),
+('Part de la foto que es veu a la capçalera','Parte de la foto que se ve en la cabecera','Part of the photo shown in the header','Partie de la photo visible dans l\'en-tête','Parte della foto visibile nell\'intestazione'),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
