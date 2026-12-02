@@ -130,7 +130,7 @@ function suau(vell,nou,k){ if(vell==null) return nou; let d=((nou-vell+540)%360)
 function onBru(e){ let h=null;
   if(e.webkitCompassHeading!=null&&!isNaN(e.webkitCompassHeading)) h=e.webkitCompassHeading; // iPhone: ja és el rumb respecte del nord
   else if(e.absolute&&e.alpha!=null) h=360-e.alpha; // Android: alpha absoluta, en sentit antihorari
-  if(h==null) return; h=(h+((screen.orientation&&screen.orientation.angle)||window.orientation||0)+360)%360;
+  if(h==null) return; if(!e.senseRot) h=(h+((screen.orientation&&screen.orientation.angle)||window.orientation||0)+360)%360;
   RUMB.bru=suau(RUMB.bru,h,0.25); RUMB.tsB=Date.now(); posaRumb(); }
 let RUMB_PINT=0;
 function posaRumb(){ const t=Date.now(); if(t-RUMB_PINT<120) return; RUMB_PINT=t; const h=rumbActual(), f=document.getElementById('jo-fl'), c=document.getElementById('jo-con');
@@ -142,7 +142,17 @@ function bruixolaOn(){ if(!RUMB_ESC){ RUMB_ESC=true; if('ondeviceorientationabso
   if(RUMB.ok) return;
   if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){ // iPhone: cal permís, i només es pot demanar en tocar la pantalla
     DeviceOrientationEvent.requestPermission().then(r=>{ if(r==='granted') RUMB.ok=true; }).catch(()=>{}); }
-  else RUMB.ok=true; }
+  else RUMB.ok=true;
+  sensorOn(); }
+// Android: si el navegador no dona «deviceorientationabsolute», es prova el sensor d'orientació absoluta (Chrome)
+let SENSOR=null;
+function sensorOn(){ if(SENSOR||!('AbsoluteOrientationSensor' in window)) return;
+  const arrenca=()=>{ try{ SENSOR=new AbsoluteOrientationSensor({frequency:20,referenceFrame:'screen'});
+      SENSOR.addEventListener('reading',()=>{ if(Date.now()-RUMB.tsB<500&&!RUMB.viaSensor) return; const [x,y,z,w]=SENSOR.quaternion; const al=Math.atan2(2*(w*z+x*y),1-2*(y*y+z*z))*180/Math.PI;
+        RUMB.viaSensor=true; onBru({absolute:true,alpha:(al+360)%360,senseRot:true}); });
+      SENSOR.addEventListener('error',()=>{ SENSOR=null; }); SENSOR.start(); }catch(e){ SENSOR=null; } };
+  if(navigator.permissions&&navigator.permissions.query) Promise.all(['accelerometer','magnetometer','gyroscope'].map(n=>navigator.permissions.query({name:n}).catch(()=>({state:'granted'})))).then(r=>{ if(r.every(x=>x.state!=='denied')) arrenca(); });
+  else arrenca(); }
 // a l'iPhone el permís de la brúixola només es pot demanar en tocar: es demana al primer toc a la pantalla
 document.addEventListener('click',function pr(){ bruixolaOn(); if(RUMB.ok) document.removeEventListener('click',pr,true); },true);
 // botó 🧭 del mapa: demana el permís (iPhone) i comprova que arribin dades de la brúixola
@@ -151,9 +161,9 @@ function botoBru(){ const b=document.getElementById('m-bru'); if(!b) return; b.c
 setInterval(botoBru,3000);
 document.addEventListener('click',e=>{ if(!e.target.closest||!e.target.closest('#m-bru')) return;
   const t0=Date.now(); RUMB.ok=false; RUMB_ESC=false; bruixolaOn(); avisMapa('Activant la brúixola…',3000);
-  setTimeout(()=>{ botoBru(); if(RUMB.tsB>t0){ avisMapa('Brúixola activa: la fletxa blava apunta cap on mira el mòbil. Si s\'equivoca, fes un 8 a l\'aire amb el mòbil per calibrar-la.'); if(lastFix&&!prova) dibuixaMapa(); }
-    else if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function') avisMapa('L\'iPhone no dona la brúixola: torna a tocar 🧭 i respon «Permetre». Si abans vas dir «No permetre», tanca l\'app del tot, torna-la a obrir i toca 🧭. Mentrestant, la fletxa sortirà quan caminis.',12000);
-    else avisMapa('Aquest navegador no dona la brúixola a l\'app. La fletxa sortirà quan caminis (direcció del GPS). Prova-ho amb Chrome o Safari.',10000); },1600); },true);
+  setTimeout(()=>{ botoBru(); const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent); if(RUMB.tsB>t0){ avisMapa('Brúixola activa: la fletxa blava apunta cap on mira el mòbil. Si s\'equivoca, fes un 8 a l\'aire amb el mòbil per calibrar-la.'); if(lastFix&&!prova) dibuixaMapa(); }
+    else if(iOS) avisMapa('L\'iPhone no dona la brúixola: torna a tocar 🧭 i respon «Permetre». Si abans vas dir «No permetre», tanca l\'app del tot, torna-la a obrir i toca 🧭. Mentrestant, la fletxa sortirà quan caminis.',12000);
+    else avisMapa('El mòbil no dona la brúixola a l\'app ara mateix. Prova-ho amb Chrome (a Android és el que funciona millor) i mira que l\'app tingui permís de «Sensors de moviment» (Configuració del lloc). Igualment, quan caminis la fletxa apuntarà cap on vas, amb la direcció del GPS.',12000); },2500); },true);
 
 // ---------- posició real i fora de ruta ----------
 const FORA_M=45;
