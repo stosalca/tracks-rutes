@@ -269,10 +269,25 @@ async function obre(fer,nom){ const w=window.open('','_blank'); if(w) try{ w.doc
   { const a=document.createElement('a'); a.href=u; a.download=nom; document.body.appendChild(a); a.click(); a.remove(); $('fx-log').textContent='S\'ha descarregat '+nom+': obre-la i toca «Imprimir / PDF».'; } }
 const nomF=t=>slugRuta(RUTA.nom)+'_'+t+'.html';
 $('fx-cli').onclick=async()=>{ desaF(); const lg=$('fx-log'); lg.textContent='Preparant la fitxa del client en PDF (mapa i perfil)…';
-  try{ const r=await fitxaClientPDF(), nom=slugRuta(RUTA.nom)+'_fitxa-client.pdf', u=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));
-    const a=document.createElement('a'); a.href=u; a.download=nom; document.body.appendChild(a); a.click(); a.remove();
-    lg.innerHTML=`S'ha descarregat <b>${esc(nom)}</b> (A4, una pàgina). <a href="${u}" target="_blank" rel="noopener">Obrir el PDF</a>`+(r.cabut?'':' · <b>Hi ha massa text per a una pàgina:</b> escurça les llistes o les condicions.')+
-      ((carregaRutaG(RUTA.id)||{}).gpxClient?'':'<br><span class="nota">Perquè el botó «Descarregar el track» del PDF funcioni, toca «Pujar les fitxes al repositori» (hi puja el GPX).</span>'); }
+  try{ const r=await fitxaClientPDF(), nom=slugRuta(RUTA.nom)+'_fitxa-client.pdf', blob=new Blob([r.bytes],{type:'application/pdf'}), u=URL.createObjectURL(blob);
+    const file=new File([blob],nom,{type:'application/pdf'}), o=r.o, dates=r.D.map(x=>dataLlarga(x.data)).join(' i ');
+    const base=carpetaRuta(RUTA), pdfU=pagesUrl(base+'fitxa-client.pdf');
+    const tok=!!((typeof ghConf==='function'&&ghConf().token)||'').trim();
+    const text=x=>`${RUTA.nom}\n${dates}${o.htrobada?' · trobada a les '+o.htrobada:''}\n\n📄 Fitxa de la sortida${x?': '+pdfU:' (PDF adjunt)'}\n📍 Punt de trobada${o.trobada?' ('+o.trobada+')':''}: ${r.maps}\n⬇️ Track GPX: ${r.gpxU}\n\nSi us plau, sigueu puntuals: l'aparcament s'omple de seguida.`;
+    lg.innerHTML=`<b>${esc(nom)}</b> a punt (A4, una pàgina).`+(r.cabut?'':' <b>Hi ha massa text per a una pàgina:</b> escurça les llistes o les condicions.')+
+      `<div class="botons" style="margin-top:6px"><button class="btn t" id="fx-wa">Compartir per WhatsApp…</button><a class="btn s" id="fx-dl" href="${u}" download="${esc(nom)}" style="text-decoration:none;text-align:center">Descarregar el PDF</a><a class="btn s" href="${u}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Obrir</a></div>`+
+      `<div class="botons"><a class="btn s" id="fx-wat" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Enviar només el missatge amb els enllaços</a></div><p class="nota" id="fx-wan"></p>`;
+    $('fx-wat').href='https://wa.me/?text='+encodeURIComponent(text(tok));
+    $('fx-wa').onclick=async()=>{ const n=$('fx-wan');
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],text:text(false),title:RUTA.nom}); return; }catch(e){ if(e.name==='AbortError') return; } }
+      n.textContent='Aquest mòbil no deixa compartir el fitxer directament: descarrega el PDF i adjunta\'l al WhatsApp, o envia el missatge amb els enllaços.'; };
+    // el track (i el PDF) es pugen al repositori perquè els enllaços funcionin per a qui rebi la fitxa
+    if(tok&&navigator.onLine){ const n=$('fx-wan'); n.textContent='Pujant el track i el PDF al repositori perquè els enllaços funcionin…';
+      try{ await ghPut(base+gpxClientNom(),r.gpx,'Track per al client: '+RUTA.nom); await ghPutBin(base+'fitxa-client.pdf',r.bytes,'Fitxa del client (PDF): '+RUTA.nom);
+        const g=carregaRutaG(RUTA.id); if(g){ g.gpxClient=new Date().toISOString(); desaRutaG(g); }
+        n.textContent='Track i PDF pujats: els enllaços funcionen d\'aquí a 1–2 minuts (el temps que tarda a publicar-se).'; }
+      catch(e){ n.textContent='No s\'han pogut pujar el track i el PDF ('+e.message+'): l\'enllaç del track no funcionarà fins que els pugis.'; } }
+    else $('fx-wan').textContent='Sense token de GitHub (o sense connexió) no puc pujar el track: l\'enllaç «Descarregar el track» del PDF no funcionarà fins que el pugis amb «Pujar les fitxes al repositori».'; }
   catch(e){ lg.textContent='Error fent el PDF: '+e.message; } };
 $('fx-gui').onclick=()=>{ desaF(); $('fx-log').textContent='Preparant la fitxa i el mapa…'; obre(fitxaGuia,nomF('fitxa-guia')).catch(e=>$('fx-log').textContent='Error: '+e.message); };
 $('fx-puja').onclick=async()=>{ desaF(); const b=$('fx-puja'), lg=m=>$('fx-log').textContent=m; b.disabled=true;
@@ -423,7 +438,7 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
     const lt='Descarregar el track (GPX)', lw=amp(lt,FB,fs)+16; pg.drawRectangle({x:M+6,y:Y(tp+B.hPeu-5),width:lw,height:B.hPeu-10,color:C.verd}); txt(lt,M+14,tp+B.hPeu/2-fs*0.45,FB,fs,C.blanc); link(M+6,tp+5,lw,B.hPeu-10,gpxU);
     const e1='Emergències: 112', e2=` · Guia: ${o.guia||'—'}${o.gtel?' · '+o.gtel:''} · ${o.empresa||''}`; let ex=M+lw+16; const ey=tp+B.hPeu/2-fs*0.5;
     txt(e1,ex,ey,FB,fs*1.1,C.verm); ex+=amp(e1,FB,fs*1.1); txt(e2,ex,ey,F,fs); if(o.gtel){ const tw=amp(e2,F,fs); link(ex,ey-2,tw,fs*1.4,'tel:'+String(o.gtel).replace(/[^\d+]/g,'')); } }
-  const bytes=await doc.save(); return {bytes,cabut:t<=PH-M-B.hPeu+2,gpx:gpxClientText(D)}; }
+  const bytes=await doc.save(); return {bytes,cabut:t<=PH-M-B.hPeu+2,gpx:gpxClientText(D),maps,gpxU,o,D}; }
 
 window.__fitxes={fitxaClient,fitxaGuia,fitxaClientPDF,dadesDia};
 })();

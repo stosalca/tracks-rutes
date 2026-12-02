@@ -374,6 +374,9 @@ FULL = [
 ('Senders homologats','Senderos homologados','Waymarked trails','Sentiers balisés','Sentieri segnalati'),
 ('Senders GR · PR · SL','Senderos GR · PR · SL','GR · PR · SL trails','Sentiers GR · PR · SL','Sentieri GR · PR · SL'),
 ('Fitxa del client (PDF, 1 pàgina)','Ficha del cliente (PDF, 1 página)','Client sheet (PDF, 1 page)','Fiche client (PDF, 1 page)','Scheda cliente (PDF, 1 pagina)'),
+('Compartir per WhatsApp…','Compartir por WhatsApp…','Share via WhatsApp…','Partager par WhatsApp…','Condividi su WhatsApp…'),
+('Descarregar el PDF','Descargar el PDF','Download the PDF','Télécharger le PDF','Scarica il PDF'),
+('Enviar només el missatge amb els enllaços','Enviar solo el mensaje con los enlaces','Send only the message with the links','Envoyer seulement le message avec les liens','Invia solo il messaggio con i link'),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
