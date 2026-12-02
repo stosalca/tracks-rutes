@@ -585,12 +585,13 @@ window.errPujada=function(el,e,extra){ el.textContent='No s\'ha pogut pujar: '+e
     el.appendChild(b); } };
 function ghHeaders(){ const c=ghConf(); if(!(c.token||'').trim()) throw new Error('falta el token de GitHub (apartat «GitHub», a la pestanya Rutes)'); return {Authorization:'Bearer '+c.token.trim(),Accept:'application/vnd.github+json'}; }
 const ghRepo=()=>(ghConf().repo||'stosalca/tracks-rutes').trim();
-async function ghPut(path,text,msg){
+async function ghPutBin(path,bytes,msg){ let s=''; for(let i=0;i<bytes.length;i+=0x8000) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000)); return ghPut(path,null,msg,btoa(s)); }
+async function ghPut(path,text,msg,b64c){
   if(!navigator.onLine) throw new Error('sense connexió: torna-ho a provar amb cobertura');
   const H=ghHeaders(), u=`https://api.github.com/repos/${ghRepo()}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
   let sha; const g=await fetchT(u+'?ref=main&t='+Date.now(),20000,{headers:H,cache:'no-store'});
   if(g.ok) sha=(await g.json()).sha; else if(g.status===401) throw new Error('el token de GitHub no és vàlid o ha caducat');
-  const r=await fetchT(u,60000,{method:'PUT',headers:H,body:JSON.stringify({message:msg,content:b64(text),branch:'main',...(sha?{sha}:{})})});
+  const r=await fetchT(u,60000,{method:'PUT',headers:H,body:JSON.stringify({message:msg,content:b64c||b64(text),branch:'main',...(sha?{sha}:{})})});
   if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(r.status===401?'el token de GitHub no és vàlid o ha caducat':(r.status===403||r.status===404)?'el token no té permís d\'escriptura a '+ghRepo():(j.message||'HTTP '+r.status)); }
   return (await r.json()).content.html_url;
 }
@@ -717,6 +718,6 @@ window.arrencaApp=function(){
   document.body.appendChild(s);
 };
 // per a les proves
-Object.assign(window,{ghPut,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
+Object.assign(window,{ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
 window.__core={esborraRuta,puntsAuto,cruillesTrack,nomenaPB,camins,carregaDEM,alt,camins,nouGraf,node,aresta,dijkstra,cami,estat,hores,hav,unwpx,cost,preparaDies,sincronitzaPublicades,peticioClaude,aplicaResposta,llegeixGPX,situaWaypoints,vessantsDe,estat,creaRuta,generaGuio,carregaRuta,desaRuta};
 })();

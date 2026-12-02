@@ -373,6 +373,7 @@ FULL = [
 ('Opacitat del pla A','Opacidad del plan A','Plan A opacity','Opacité du plan A','Opacità del piano A'),
 ('Senders homologats','Senderos homologados','Waymarked trails','Sentiers balisés','Sentieri segnalati'),
 ('Senders GR · PR · SL','Senderos GR · PR · SL','GR · PR · SL trails','Sentiers GR · PR · SL','Sentieri GR · PR · SL'),
+('Fitxa del client (PDF, 1 pàgina)','Ficha del cliente (PDF, 1 página)','Client sheet (PDF, 1 page)','Fiche client (PDF, 1 page)','Scheda cliente (PDF, 1 pagina)'),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
