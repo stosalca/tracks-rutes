@@ -557,6 +557,46 @@ function pintaWiki(c){
     return `<details class="det"><summary>${RUTA.dies.length>1?'Dia '+(p.dia+1)+' · ':''}${esc(p.n||p.k)}</summary>${A.length?'<ul>'+A.map(a=>`<li><b>${esc(a.t)}</b> <small class="nota">(${km(a.d)} km)</small>: ${esc(a.x)} <a href="https://${window.LANG||'ca'}.wikipedia.org/?curid=${a.id}" target="_blank" rel="noopener">Viquipèdia</a></li>`).join('')+'</ul>':'<p class="nota">No hi ha articles de la Viquipèdia a menys de 2,5 km.</p>'}</details>`; }).join('')+
     '<p class="nota" style="margin-top:6px">Fet sol per l\'app amb la Viquipèdia en català (CC BY-SA): llocs a menys de 2,5 km de cada punt. Contrasta-ho abans d\'explicar-ho. Si a «Rutes» poses una clau d\'API de Claude, l\'app hi afegeix sola el guió complet (fils conductors, zona i telèfons verificats) en crear cada ruta.</p>');
 }
+
+// ---------- Notes del guia i info del web per a cada punt ----------
+const NP_KEY='petjada-ruta-notes-'+RUTA.id;
+function npLlegeix(){ try{ const r=carregaRutaG(RUTA.id); if(r&&r.notesPunts) return r.notesPunts; }catch(e){} try{ return JSON.parse(localStorage.getItem(NP_KEY))||{}; }catch(e){ return {}; } }
+function npDesa(o){ try{ localStorage.setItem(NP_KEY,JSON.stringify(o)); }catch(e){} try{ const r=carregaRutaG(RUTA.id); if(r){ r.notesPunts=o; desaRutaG(r); } }catch(e){} }
+const npPunts=()=>{ const L=[]; RUTA.dies.forEach((d,di)=>d.wp.forEach(w=>L.push({id:di+'|'+w.k,dia:di,k:w.k,n:w.n,ll:d.pts[w.i]}))); return L; };
+function npHtmlInfo(x){ if(!x) return '<p class="nota">Encara no hi ha info del web.</p>';
+  return `<p style="margin:4px 0">${esc(x.resum||'')}</p>`+(x.fonts&&x.fonts.length?`<p class="nota" style="margin:2px 0">Fonts: ${x.fonts.slice(0,4).map(f=>`<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.t||f.u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0])}</a>`).join(' · ')}</p>`:'')+`<p class="nota" style="margin:2px 0">${esc(x.via||'')} · ${x.ts?new Date(x.ts).toLocaleDateString('ca-ES'):''}. Contrasta-ho abans d'explicar-ho.</p>`; }
+function pintaNotes(){ const o=npLlegeix(), el=$('np-punts'); if(!el) return;
+  el.innerHTML=npPunts().map(p=>{ const c=o[p.id]||{}; return `<details class="det" data-id="${esc(p.id)}"><summary>${RUTA.dies.length>1?'Dia '+(p.dia+1)+' · ':''}${esc(p.n||p.k)}${c.nota?' ✎':''}${c.web?' 🌐':''}</summary>
+    <label class="nota">Les meves notes</label><textarea class="np-t" rows="3" style="width:100%;font:inherit;border:1px solid #d9d3c6;border-radius:8px;padding:8px" placeholder="Què vull explicar aquí, anècdotes, avisos, preguntes per als clients…">${esc(c.nota||'')}</textarea>
+    <div class="np-w">${npHtmlInfo(c.web)}</div><div class="botons"><button class="btn s np-b">Buscar info al web d'aquest punt</button></div></details>`; }).join('');
+  el.querySelectorAll('details').forEach(d=>{ const id=d.dataset.id;
+    d.querySelector('.np-t').oninput=e=>{ const o=npLlegeix(); o[id]=o[id]||{}; o[id].nota=e.target.value; npDesa(o); pintaGuioAra(); };
+    d.querySelector('.np-b').onclick=async()=>{ const b=d.querySelector('.np-b'); b.disabled=true; b.textContent='Buscant…'; try{ await npBusca([npPunts().find(p=>p.id===id)]); }catch(e){ $('np-log').textContent='Error: '+e.message; } b.disabled=false; pintaNotes(); el.querySelector(`details[data-id="${CSS.escape(id)}"]`).open=true; }; });
+}
+// cerca: amb la clau de Claude, al web (diverses fonts); sense clau, Viquipèdia en diversos idiomes i Wikidata
+async function npBusca(pts){ const lg=t=>{ $('np-log').textContent=t; }; if(!navigator.onLine) throw new Error('cal connexió');
+  const o=npLlegeix(), P=paisRuta(), zona=RUTA.nom+(P.id!=='mon'?' ('+P.nom+')':'');
+  if(window.teClauIA&&teClauIA()){
+    for(let i=0;i<pts.length;i+=6){ const tr=pts.slice(i,i+6); lg(`Buscant al web (${i+1}-${i+tr.length} de ${pts.length})…`);
+      const llista=tr.map(p=>({id:p.id,nom:p.n,lat:+p.ll[0].toFixed(5),lon:+p.ll[1].toFixed(5),alcada:Math.round(p.ll[2]||0)}));
+      const prompt=`Ets un guia de muntanya que prepara què explicarà als clients en una sortida de senderisme: ${zona}. Per a cada punt de la llista, busca al web (no només a la Viquipèdia: webs de parcs naturals, ajuntaments, centres excursionistes, patrimoni, geologia, fauna i flora, història local) i escriu en català un resum breu (3-4 frases) del que té d'interès per explicar-ho al punt: història, patrimoni, natura, geologia, paisatge, curiositats o llegendes. Si el punt és genèric (un coll, una cruïlla), parla del que s'hi veu o de l'entorn proper. No t'inventis res: si no trobes res fiable, digues-ho en una frase.
+Punts (JSON): ${JSON.stringify(llista)}
+Respon NOMÉS amb un JSON així: {"<id>":{"resum":"...","fonts":[{"t":"títol curt","u":"https://..."}]}}`;
+      const j=await cridaClaude([{role:'user',content:prompt}],[{type:'web_search_20250305',name:'web_search',max_uses:Math.min(15,tr.length*3)}],6000);
+      const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''), m=txt.match(/\{[\s\S]*\}/); let r={}; try{ r=JSON.parse(m?m[0]:'{}'); }catch(e){}
+      tr.forEach(p=>{ const x=r[p.id]; if(!x) return; o[p.id]=o[p.id]||{}; o[p.id].web={resum:x.resum,fonts:(x.fonts||[]).filter(f=>/^https?:/.test(f.u||'')),via:'Cerca al web amb Claude',ts:Date.now()}; });
+      npDesa(o); }
+    lg('Fet. Revisa els resums abans d\'explicar-los.'); return; }
+  // sense clau: Viquipèdia (català, castellà, anglès i l'idioma del país) i Wikidata
+  const idiomes=[...new Set(['ca','es','en',({fr:'fr',ch:'de',at:'de',de:'de',it:'it',si:'sl',pt:'pt',no:'no',gr:'el',tr:'tr'})[P.id]].filter(Boolean))];
+  for(const [n,p] of pts.entries()){ lg(`Buscant info (${n+1} de ${pts.length})…`); const trob=[];
+    for(const l of idiomes){ try{ const g=await (await fT(`https://${l}.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.ll[0]}|${p.ll[1]}&ggsradius=1500&ggslimit=3&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`,12000)).json();
+      Object.values(g.query&&g.query.pages||{}).forEach(a=>{ if(a.extract&&!trob.some(t=>t.t===a.title)) trob.push({t:a.title,x:a.extract.trim(),u:a.fullurl,d:a.coordinates?hav([p.ll[0],p.ll[1]],[a.coordinates[0].lat,a.coordinates[0].lon]):9e9,l}); }); }catch(e){} }
+    trob.sort((a,b)=>a.d-b.d); const sel=trob.slice(0,2);
+    if(sel.length){ o[p.id]=o[p.id]||{}; o[p.id].web={resum:sel.map(a=>`${a.t}: ${a.x}`).join(' '),fonts:sel.map(a=>({t:'Viquipèdia ('+a.l+') · '+a.t,u:a.u})),via:'Viquipèdia (sense clau de Claude no puc buscar a tot el web)',ts:Date.now()}; } }
+  npDesa(o); lg('Fet. Amb una clau de Claude (pestanya Rutes) buscaria a tot el web, no només a la Viquipèdia.'); }
+$('np-tots').onclick=async()=>{ const b=$('np-tots'); b.disabled=true; try{ await npBusca(npPunts()); }catch(e){ $('np-log').textContent='Error: '+e.message; } b.disabled=false; pintaNotes(); };
+pintaNotes();
 carregaServeis(); carregaWiki();
 window.addEventListener('online',()=>{ carregaServeis(); carregaWiki(); });
 
@@ -1160,6 +1200,7 @@ function pintaGuio(E,w){
   set('guio-fil', filsDe(inf));
   const wk=!inf&&WIKI?(WIKI.find(q=>q.dia===DIES.indexOf(dia)&&q.k===p.k)||{}).art:null;
   set('guio-punts', inf? inf.punts.map(x=>`<li>${esc(x)}</li>`).join('') : (wk&&wk.length? wk.map(a=>`<li><b>${esc(a.t)}</b>: ${esc(a.x)}</li>`).join('') : '<li>Sense notes per a aquest punt.</li>'));
+  { const c=(npLlegeix()[DIES.indexOf(dia)+'|'+p.k])||{}; if(c.nota||c.web) $('guio-punts').insertAdjacentHTML('afterbegin',(c.nota?`<li><b>Les meves notes:</b> ${esc(c.nota).replace(/\n/g,'<br>')}</li>`:'')+(c.web?`<li><b>Del web:</b> ${esc(c.web.resum||'')}</li>`:'')); }
   ULTIM_GUIO=[E,w];
   set('guio-preg', inf&&inf.pregunta? '❓ '+esc(inf.pregunta):'');
   document.querySelectorAll('#guio-tots details').forEach(d=>d.classList.toggle('act',d.dataset.k===p.k));

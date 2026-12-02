@@ -382,6 +382,11 @@ FULL = [
 ("Capes (a sobre)","Capas (encima)","Overlays (on top)","Calques (au-dessus)","Livelli (sopra)"),
 ("Tot el món","Todo el mundo","Worldwide","Monde entier","Tutto il mondo"),
 ("Mapes d'altres països","Mapas de otros países","Maps of other countries","Cartes d'autres pays","Mappe di altri paesi"),
+("Notes i info de cada punt","Notas e info de cada punto","Notes and info for each point","Notes et infos de chaque point","Note e info di ogni punto"),
+("les teves anotacions","tus anotaciones","your notes","tes annotations","le tue note"),
+("Buscar info al web de tots els punts","Buscar info en la web de todos los puntos","Search the web for all points","Chercher des infos pour tous les points","Cerca info sul web per tutti i punti"),
+("Les meves notes","Mis notas","My notes","Mes notes","Le mie note"),
+("Buscar info al web d'aquest punt","Buscar info en la web de este punto","Search the web for this point","Chercher des infos pour ce point","Cerca info sul web per questo punto"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

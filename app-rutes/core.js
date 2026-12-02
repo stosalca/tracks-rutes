@@ -718,6 +718,6 @@ window.arrencaApp=function(){
   document.body.appendChild(s);
 };
 // per a les proves
-Object.assign(window,{ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
+Object.assign(window,{cridaClaude,teClauIA:()=>!!(CONF.key||'').trim(),ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
 window.__core={esborraRuta,puntsAuto,cruillesTrack,nomenaPB,camins,carregaDEM,alt,camins,nouGraf,node,aresta,dijkstra,cami,estat,hores,hav,unwpx,cost,preparaDies,sincronitzaPublicades,peticioClaude,aplicaResposta,llegeixGPX,situaWaypoints,vessantsDe,estat,creaRuta,generaGuio,carregaRuta,desaRuta};
 })();
