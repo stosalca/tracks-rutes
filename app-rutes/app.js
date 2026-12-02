@@ -1320,10 +1320,10 @@ const MAPES_KEY='petjada-rutes-mapes-on';
 function aCatalunya(lat,lon){ return lat>40.5&&lat<42.9&&lon>0.15&&lon<3.35&&!(lat<41.0&&lon<0.6); }
 // països i zones: mapes recomanats i telèfon d'emergències (el país es detecta pel punt d'inici i es pot canviar)
 const PAISOS=[
-  {id:'cat',nom:'Catalunya',cc:'es',mapes:['icgc','mtn','pnoa'],emerg:'112',t:(a,o)=>aCatalunya(a,o)},
+  {id:'cat',nom:'Catalunya',cc:'es',bbv:[40.5,0.15,42.9,3.35],mapes:['icgc','mtn','pnoa'],emerg:'112',t:(a,o)=>aCatalunya(a,o)},
   {id:'ad',nom:'Andorra',cc:'ad',mapes:['icgc','otm'],emerg:'112',bb:[42.42,1.40,42.66,1.79]},
-  {id:'pt',nom:'Portugal',cc:'pt',mapes:['otm','esritopo'],emerg:'112',bb:[36.9,-9.6,42.2,-6.2],t:(a,o)=>a>36.9&&a<42.2&&o>-9.6&&o<(a>41.9?-8.1:a>40.2?-6.8:a>38.8?-7.0:-7.4)},
-  {id:'es',nom:'Espanya',cc:'es',mapes:['mtn','ignbase','pnoa'],emerg:'112',t:(a,o)=>(a>35.9&&a<43.8&&o>-9.4&&o<3.35&&!(a>43.35&&o>-1.75)&&!(a>42.9&&o>-0.2))||(a>27.5&&a<29.5&&o>-18.3&&o<-13.3)||(a>38.6&&a<40.1&&o>1.1&&o<4.4)},
+  {id:'pt',nom:'Portugal',cc:'pt',bbv:[36.9,-9.6,42.2,-6.2],mapes:['otm','esritopo'],emerg:'112',bb:[36.9,-9.6,42.2,-6.2],t:(a,o)=>a>36.9&&a<42.2&&o>-9.6&&o<(a>41.9?-8.1:a>40.2?-6.8:a>38.8?-7.0:-7.4)},
+  {id:'es',nom:'Espanya',cc:'es',bbv:[36.0,-9.4,43.8,3.35],mapes:['mtn','ignbase','pnoa'],emerg:'112',t:(a,o)=>(a>35.9&&a<43.8&&o>-9.4&&o<3.35&&!(a>43.35&&o>-1.75)&&!(a>42.9&&o>-0.2))||(a>27.5&&a<29.5&&o>-18.3&&o<-13.3)||(a>38.6&&a<40.1&&o>1.1&&o<4.4)},
   {id:'ch',nom:'Suïssa',cc:'ch',mapes:['swiss','otm'],emerg:'112 · rescat 1414 (Rega)',bb:[45.82,5.95,47.81,10.49]},
   {id:'at',nom:'Àustria',cc:'at',mapes:['bmat','otm','topplus'],emerg:'112 · rescat de muntanya 140',bb:[46.37,9.53,49.02,17.16]},
   {id:'si',nom:'Eslovènia',cc:'si',mapes:['otm','topplus'],emerg:'112',bb:[45.42,13.38,46.88,16.6]},

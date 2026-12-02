@@ -85,7 +85,10 @@ function pintaNou(){ const el=$('ed-nou'); if(!R0||!R0.nou){ el.innerHTML=''; re
       r.innerHTML=j.length?j.map((x,i)=>`<button class="btn s" data-i="${i}">${esc(x.display_name)}</button>`).join(''):'<p class="nota">No he trobat res.</p>';
       r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const x=j[+b.dataset.i], c=wpx(+x.lat,+x.lon,15); M.z=15; M.cx=c[0]; M.cy=c[1]; r.innerHTML=''; dibuixa(); avis('Toca el mapa al punt de sortida.'); }); }
     catch(e){ r.innerHTML='<p class="nota">Sense connexió per cercar.</p>'; } };
-  $('ed-pais').onchange=()=>{ const p=edPais(); try{ localStorage.setItem(EDK,JSON.stringify([p.mapes[0]])); }catch(e){} pintaCapesMapa(); dibuixa(); avis('Mapa de '+p.nom+': '+(MAPES.find(m=>m.id===p.mapes[0])||{}).nom+'. Cerca un lloc per anar-hi.'); };
+  $('ed-pais').onchange=()=>{ const p=edPais(); const bb=p.bbv||p.bb;
+    if(bb){ const el=$('ed-mapa'), W=el.clientWidth||360, H=el.clientHeight||420; let z=12;
+      while(z>5){ const a=wpx(bb[2],bb[1],z), b=wpx(bb[0],bb[3],z); if(b[0]-a[0]<=W*1.1&&b[1]-a[1]<=H*1.1) break; z--; }
+      const c=wpx((bb[0]+bb[2])/2,(bb[1]+bb[3])/2,z); M.z=z; M.cx=c[0]; M.cy=c[1]; } try{ localStorage.setItem(EDK,JSON.stringify([p.mapes[0]])); }catch(e){} pintaCapesMapa(); dibuixa(); avis('Mapa de '+p.nom+': '+(MAPES.find(m=>m.id===p.mapes[0])||{}).nom+'. Cerca un lloc per anar-hi.'); };
   $('ed-cercab').onclick=cerca; $('ed-cerca').onkeydown=e=>{ if(e.key==='Enter') cerca(); }; }
 $('ed-m-nou').onclick=novaRuta;
 $('ed-m-ed').onclick=()=>{ if(canvis&&!confirm('Descartar els canvis sense desar?')) return; R0=null; avis(''); log(''); obre(); };
@@ -236,13 +239,13 @@ function dibuixa(){ if(main.hidden||!R0) return; const el=$('ed-mapa'), W=el.cli
   el.addEventListener('pointerdown',e=>{ if(e.target.closest('.ed-zoom')) return; el.setPointerCapture(e.pointerId); pt.set(e.pointerId,[e.clientX,e.clientY]);
     if(pt.size===1) ini={x:e.clientX,y:e.clientY,cx:M.cx,cy:M.cy,t:Date.now(),mou:false}; else if(pt.size===2){ const [a,b]=[...pt.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:M.z}; ini=null; } });
   el.addEventListener('pointermove',e=>{ if(!pt.has(e.pointerId)) return; pt.set(e.pointerId,[e.clientX,e.clientY]);
-    if(pinch&&pt.size===2){ const [a,b]=[...pt.values()], dd=Math.hypot(a[0]-b[0],a[1]-b[1]); const nz=Math.max(8,Math.min(19,Math.round(pinch.z+Math.log2(dd/pinch.d)))); if(nz!==M.z) zoom(nz-M.z); return; }
+    if(pinch&&pt.size===2){ const [a,b]=[...pt.values()], dd=Math.hypot(a[0]-b[0],a[1]-b[1]); const nz=Math.max(5,Math.min(19,Math.round(pinch.z+Math.log2(dd/pinch.d)))); if(nz!==M.z) zoom(nz-M.z); return; }
     if(ini){ const dx=e.clientX-ini.x, dy=e.clientY-ini.y; if(Math.abs(dx)+Math.abs(dy)>6) ini.mou=true; if(ini.mou){ M.cx=ini.cx-dx; M.cy=ini.cy-dy; dibuixa(); } } });
   const fi=e=>{ if(!pt.has(e.pointerId)) return; pt.delete(e.pointerId); if(pt.size<2) pinch=null;
     if(ini&&!ini.mou&&Date.now()-ini.t<600){ const r=el.getBoundingClientRect(), x=M.cx-r.width/2+(e.clientX-r.left), y=M.cy-r.height/2+(e.clientY-r.top); toca(unw(x,y,M.z)); } ini=null; };
   el.addEventListener('pointerup',fi); el.addEventListener('pointercancel',e=>{ pt.delete(e.pointerId); ini=null; pinch=null; });
   el.addEventListener('wheel',e=>{ e.preventDefault(); zoom(e.deltaY<0?1:-1); },{passive:false});
-  const zoom=dz=>{ const nz=Math.max(8,Math.min(19,M.z+dz)); if(nz===M.z) return; const f=2**(nz-M.z); M.cx*=f; M.cy*=f; M.z=nz; dibuixa(); };
+  const zoom=dz=>{ const nz=Math.max(5,Math.min(19,M.z+dz)); if(nz===M.z) return; const f=2**(nz-M.z); M.cx*=f; M.cy*=f; M.z=nz; dibuixa(); };
   $('ed-zi').onclick=()=>zoom(1); $('ed-zo').onclick=()=>zoom(-1); $('ed-zc').onclick=()=>{ centra(); dibuixa(); };
   window.addEventListener('resize',()=>dibuixa()); }
 
