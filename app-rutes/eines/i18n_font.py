@@ -388,6 +388,7 @@ FULL = [
 ("Les meves notes","Mis notas","My notes","Mes notes","Le mie note"),
 ("Buscar info al web d'aquest punt","Buscar info en la web de este punto","Search the web for this point","Chercher des infos pour ce point","Cerca info sul web per questo punto"),
 ("Nom del punt","Nombre del punto","Point name","Nom du point","Nome del punto"),
+("📍 Situar-nos automàticament","📍 Situarnos automáticamente","📍 Locate us automatically","📍 Nous situer automatiquement","📍 Localizzarci automaticamente"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
