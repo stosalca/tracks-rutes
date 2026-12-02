@@ -705,7 +705,9 @@ window.arrencaApp=function(){
     document.querySelectorAll('nav.vistes button').forEach(b=>{ if(b.dataset.v!=='vlib') b.disabled=true; });
     mostraVista('vlib'); if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); return;
   }
-  if(r.nomsPunts) r.dies.forEach((d,di)=>d.wp.forEach(w=>{ const nn=r.nomsPunts[di+'|'+w.k]; if(typeof nn==='string') w.n=nn; else if(nn){ w.n=nn.n; w.e=nn.e; } }));
+  if(r.nomsPunts) r.dies.forEach((d,di)=>d.wp.forEach(w=>{ const nn=r.nomsPunts[di+'|'+w.k]; if(typeof nn==='string'){ // format antic: «Codi · Nom nou»
+      const esP=/^P\d+[a-z]?$/.test(w.k), resta=nn.startsWith(w.k+' · ')?nn.slice(w.k.length+3):nn; w.n=esP?w.k+' · '+resta:resta; w.e=esP?w.k+' '+resta:resta; }
+    else if(nn){ w.n=nn.n; w.e=nn.e; } }));
   window.RUTA=r; window.DIES=r.dies.map(d=>d.key); window.RUTES={}; window.INFO={}; window.VESSANTS={}; window.PLANSB={}; window.APLUS={}; window.LIMIT={}; window.DATES={};
   r.dies.forEach((d,i)=>{ const dt=d.data?new Date(d.data+'T12:00'):null;
     RUTES[d.key]={titol:d.titol,curt:'Dia '+(i+1)+(dt?' · '+DS[dt.getDay()]+' '+dt.getDate():''),sortida:d.sortida||'09:00',pts:d.pts,wp:d.wp};
