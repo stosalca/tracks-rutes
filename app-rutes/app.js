@@ -565,11 +565,20 @@ function npDesa(o){ try{ localStorage.setItem(NP_KEY,JSON.stringify(o)); }catch(
 const npPunts=()=>{ const L=[]; RUTA.dies.forEach((d,di)=>d.wp.forEach(w=>L.push({id:di+'|'+w.k,dia:di,k:w.k,n:w.n,ll:d.pts[w.i]}))); return L; };
 function npHtmlInfo(x){ if(!x) return '<p class="nota">Encara no hi ha info del web.</p>';
   return `<p style="margin:4px 0">${esc(x.resum||'')}</p>`+(x.fonts&&x.fonts.length?`<p class="nota" style="margin:2px 0">Fonts: ${x.fonts.slice(0,4).map(f=>`<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.t||f.u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0])}</a>`).join(' · ')}</p>`:'')+`<p class="nota" style="margin:2px 0">${esc(x.via||'')} · ${x.ts?new Date(x.ts).toLocaleDateString('ca-ES'):''}. Contrasta-ho abans d'explicar-ho.</p>`; }
+// nom editable: es manté el codi (P7 · …) i es canvia la resta
+const npWp=id=>{ const [di,k]=id.split('|'); return RUTA.dies[+di].wp.find(w=>w.k===k); };
+function npNomEd(p){ const w=npWp(p.id), n=w?w.n:p.n; return n.startsWith(p.k+' · ')?n.slice(p.k.length+3):n; }
+function npCanviaNom(id,v){ const w=npWp(id); if(!w) return; const k=id.split('|')[1], nou=(w.n.startsWith(k+' · ')||/^P\d+$/.test(k))&&!v.startsWith(k+' ')?k+' · '+v:v;
+  w.n=nou; const r=carregaRutaG(RUTA.id)||RUTA; r.nomsPunts=Object.assign(r.nomsPunts||{},{[id]:nou}); RUTA.nomsPunts=r.nomsPunts;
+  const [di]=id.split('|'); if(r.dies&&r.dies[+di]){ const ww=r.dies[+di].wp.find(x=>x.k===k); if(ww) ww.n=nou; } desaRutaG(r);
+  pintaNotes(); try{ render(); }catch(e){} try{ dibuixaMapa(); }catch(e){} $('np-log').textContent='Nom desat: '+nou; }
 function pintaNotes(){ const o=npLlegeix(), el=$('np-punts'); if(!el) return;
   el.innerHTML=npPunts().map(p=>{ const c=o[p.id]||{}; return `<details class="det" data-id="${esc(p.id)}"><summary>${RUTA.dies.length>1?'Dia '+(p.dia+1)+' · ':''}${esc(p.n||p.k)}${c.nota?' ✎':''}${c.web?' 🌐':''}</summary>
+    <label class="nota">Nom del punt</label><input class="np-n" value="${esc(npNomEd(p))}" style="width:100%;font:inherit;font-weight:600;border:1px solid #d9d3c6;border-radius:8px;padding:7px;margin-bottom:6px">
     <label class="nota">Les meves notes</label><textarea class="np-t" rows="3" style="width:100%;font:inherit;border:1px solid #d9d3c6;border-radius:8px;padding:8px" placeholder="Què vull explicar aquí, anècdotes, avisos, preguntes per als clients…">${esc(c.nota||'')}</textarea>
     <div class="np-w">${npHtmlInfo(c.web)}</div><div class="botons"><button class="btn s np-b">Buscar info al web d'aquest punt</button></div></details>`; }).join('');
   el.querySelectorAll('details').forEach(d=>{ const id=d.dataset.id;
+    d.querySelector('.np-n').onchange=e=>{ const v=e.target.value.trim(); if(!v) return; npCanviaNom(id,v); };
     d.querySelector('.np-t').oninput=e=>{ const o=npLlegeix(); o[id]=o[id]||{}; o[id].nota=e.target.value; npDesa(o); pintaGuioAra(); };
     d.querySelector('.np-b').onclick=async()=>{ const b=d.querySelector('.np-b'); b.disabled=true; b.textContent='Buscant…'; try{ await npBusca([npPunts().find(p=>p.id===id)]); }catch(e){ $('np-log').textContent='Error: '+e.message; } b.disabled=false; pintaNotes(); el.querySelector(`details[data-id="${CSS.escape(id)}"]`).open=true; }; });
 }

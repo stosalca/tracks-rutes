@@ -553,7 +553,7 @@ async function sincronitzaPublicades(){
     if(loc&&loc.editada) continue; // editada al mòbil: no se sobreescriu
     try{ const r=await (await fetchT('rutes/'+e.fitxer+'?v='+encodeURIComponent(e.actualitzat),30000,{cache:'no-store'})).json();
       r.publicada=true; r.actualitzat=e.actualitzat;
-      if(loc&&loc.nomLocal){ r.nom=loc.nomLocal; r.nomLocal=loc.nomLocal; } if(loc&&loc.repo) r.repo=loc.repo; if(loc&&loc.fitxa) r.fitxa=loc.fitxa;
+      if(loc&&loc.nomLocal){ r.nom=loc.nomLocal; r.nomLocal=loc.nomLocal; } if(loc&&loc.repo) r.repo=loc.repo; if(loc&&loc.fitxa) r.fitxa=loc.fitxa; if(loc&&loc.nomsPunts) r.nomsPunts=loc.nomsPunts; if(loc&&loc.notesPunts) r.notesPunts=loc.notesPunts;
       if(loc&&loc.horesLocals) r.dies.forEach((d,i)=>{ const l=loc.dies[i]; if(l){ d.data=l.data; d.sortida=l.sortida; d.objectiu=l.objectiu; } });
       desaRuta(r); n++; }catch(err){}
   }
@@ -705,6 +705,7 @@ window.arrencaApp=function(){
     document.querySelectorAll('nav.vistes button').forEach(b=>{ if(b.dataset.v!=='vlib') b.disabled=true; });
     mostraVista('vlib'); if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); return;
   }
+  if(r.nomsPunts) r.dies.forEach((d,di)=>d.wp.forEach(w=>{ const nn=r.nomsPunts[di+'|'+w.k]; if(nn) w.n=nn; }));
   window.RUTA=r; window.DIES=r.dies.map(d=>d.key); window.RUTES={}; window.INFO={}; window.VESSANTS={}; window.PLANSB={}; window.APLUS={}; window.LIMIT={}; window.DATES={};
   r.dies.forEach((d,i)=>{ const dt=d.data?new Date(d.data+'T12:00'):null;
     RUTES[d.key]={titol:d.titol,curt:'Dia '+(i+1)+(dt?' · '+DS[dt.getDay()]+' '+dt.getDate():''),sortida:d.sortida||'09:00',pts:d.pts,wp:d.wp};
