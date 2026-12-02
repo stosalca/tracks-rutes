@@ -346,7 +346,7 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
   const nD=D.length, colW=(W-(nD-1)*10)/nD;
   const infoDia=x=>`${nD>1?'':dataLlarga(x.data)+' · '}${f1(x.km)} km · +${Math.round(x.up)} / -${Math.round(x.dn)} m · ${hm0(x.h)} de marxa${x.hp?' + '+hm0(x.hp)+' de parades':''} · punt més alt ${Math.round(x.zmax)} m${x.sol?' · posta de sol '+x.sol.posta:''}`;
   // ---- mesures de cada bloc segons la mida de la lletra ----
-  const HH=IM?106:66;
+  const IMI=IM?await carregaImg(IM.src):null, IMR=IMI&&IMI.naturalWidth?IMI.naturalHeight/IMI.naturalWidth:0.66, HH=IM?Math.round(Math.min(118,Math.max(100,0.5*W*IMR))):66;
   function bloc(fs){ const lh=fs*1.3, r={};
     r.kv=30;
     const tw=(W-8)/2-16;
@@ -370,19 +370,21 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
     r.hPerf=Math.round(fs*0.9*1.25*2+54); // etiquetes (dues files) + perfil
     r.fix=HH+(IM&&IM.credit?8:0)+6+r.kv+8+r.hTP+8+r.hDia+4+r.hPerf+2+r.hCols+6+(fs*1.5+4+r.hMet)+(r.hC?r.hC+6:0)+(fs*1.5+4+r.hPreu)+6+r.hPeu;
     r.hMap=PH-2*M-r.fix+extra; return r; }
-  let fs=8.6, B=bloc(fs); while(B.hMap<colW*0.42&&fs>7.5){ fs-=0.3; B=bloc(fs); }
-  const lh=fs*1.3, ratio=Math.max(0.33,Math.min(1.15,B.hMap/colW));
-  // ---- capçalera ----
+  let fs=8.6, B=bloc(fs); while(B.hMap<colW*0.42&&fs>7.3){ fs-=0.3; B=bloc(fs); }
+  const lh=fs*1.3, ratio=Math.max(0.28,Math.min(1.15,B.hMap/colW));
+  // ---- capçalera: la foto sencera a la dreta (sense retallar) i el text sobre fons verd a l'esquerra ----
   let t=M;
-  if(IM){ const cj=await capJpeg(IM.src,HH/W); if(cj){ const im=await doc.embedJpg(cj); pg.drawImage(im,{x:M,y:Y(t+HH),width:W,height:HH}); } else pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd}); }
-  else pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd});
-  { const preuT=String(o.preu).replace('.',',')+' € / persona', ivaT=o.iva?'IVA inclòs':'+ IVA ('+o.ivaPct+' %)', pw=Math.max(amp(preuT,FB,14),amp(ivaT,F,8.5));
-    let ts=20, tl; for(;;){ tl=wrap(RUTA.nom,FB,ts,W-pw-40); const bh=9+4+tl.length*ts*1.12+4+9; if((tl.length<=2&&bh<=HH-16)||ts<=12) break; ts-=1; }
-    const datesT=D.map(x=>dataLlarga(x.data)).join(' · '), bh=9+4+tl.length*ts*1.12+4+9; let b=Math.max(t+8,t+HH-12-bh);
-    txt(String(o.empresa||'').toUpperCase(),M+14,b,FB,9,C.crema); b+=9+4;
+  pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd});
+  let fw=0;
+  if(IM){ let cj=null; try{ const cv=document.createElement('canvas'), k=Math.min(1,1600/Math.max(IMI.naturalWidth,IMI.naturalHeight)); cv.width=Math.round(IMI.naturalWidth*k); cv.height=Math.round(IMI.naturalHeight*k); cv.getContext('2d').drawImage(IMI,0,0,cv.width,cv.height); cj=cv.toDataURL('image/jpeg',0.85); }catch(e){}
+    if(cj){ const im=await doc.embedJpg(cj); fw=Math.min(W*0.62,HH/IMR); const fh=fw*IMR; pg.drawImage(im,{x:M+W-fw,y:Y(t+(HH+fh)/2),width:fw,height:fh}); } }
+  { const LW=W-fw-28, preuT=String(o.preu).replace('.',',')+' € / persona', ivaT=o.iva?'IVA inclòs':'+ IVA ('+o.ivaPct+' %)', datesT=D.map(x=>dataLlarga(x.data)).join(' · ');
+    const dl=wrap(datesT,F,9,LW);
+    let ts=20, tl; for(;;){ tl=wrap(RUTA.nom,FB,ts,LW); const bh=9+5+tl.length*ts*1.12+4+dl.length*11+8+16; if((tl.length<=3&&bh<=HH-20)||ts<=11) break; ts-=1; }
+    let b=t+12; txt(String(o.empresa||'').toUpperCase(),M+14,b,FB,9,C.crema); b+=9+5;
     tl.forEach(l=>{ txt(l,M+14,b,FB,ts,C.blanc); b+=ts*1.12; }); b+=4;
-    txt(datesT,M+14,b,F,9,C.crema);
-    txt(preuT,M+W-14-amp(preuT,FB,14),t+HH-12-9-4-14,FB,14,C.blanc); txt(ivaT,M+W-14-amp(ivaT,F,8.5),t+HH-12-9,F,8.5,C.crema); }
+    dl.forEach(l=>{ txt(l,M+14,b,F,9,C.crema); b+=11; });
+    const py=t+HH-12-14; txt(preuT,M+14,py,FB,14,C.blanc); txt(ivaT,M+14+amp(preuT,FB,14)+8,py+4.5,F,8.5,C.crema); }
   t+=HH; if(IM&&IM.credit){ txt(IM.credit,M+W-amp(IM.credit,F,6),t+1.5,F,6,C.gris); t+=8; } t+=6;
   // ---- dades clau ----
   const kv=[['Trobada',o.htrobada||'—'],['Sortida a peu',d0.d.sortida||'09:00'],['Durada aprox.',hm0(D.reduce((a,x)=>a+x.h+x.hp,0))],['Grup',`fins a ${o.persones} pers.`],
@@ -431,8 +433,8 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
       txt(tl+' · si no es pot fer la ruta',x+7,t+5,FB,fs,C.gran); let tt=t+5+fs*1.35; ls.forEach(l=>{ txt(l,x+7,tt,F,fs*0.95); tt+=fs*0.95*1.3; }); }); t+=B.hC+6; }
   // ---- preu i condicions ----
   { txt('Preu i',M,t,FB,fs*1.12,C.gran); txt('condicions',M,t+fs*1.2,FB,fs*1.12,C.gran); let tt=t; B.preu.forEach(l=>{ txt(l,M+62,tt,FB,fs); tt+=lh; }); B.cond.forEach(l=>{ txt(l,M+62,tt,F,fs*0.92,C.gris); tt+=fs*0.92*1.25; }); t=Math.max(tt,t+fs*2.6)+6; }
-  const sobra=(PH-M-B.hPeu-4)-t; 
-  if(Math.abs(sobra)>3&&pas<3&&B.hMap+sobra>=colW*0.33&&B.hMap+sobra<=colW*1.15) return fitxaClientPDF(extra+sobra,pas+1);
+  const sobra=(PH-M-B.hPeu-4)-t;  
+  if(Math.abs(sobra)>3&&pas<3&&B.hMap+sobra>=colW*0.28&&B.hMap+sobra<=colW*1.15) return fitxaClientPDF(extra+sobra,pas+1);
   // ---- peu: track i emergències ----
   { const tp=PH-M-B.hPeu; pg.drawRectangle({x:M,y:Y(tp+B.hPeu),width:W,height:B.hPeu,color:C.tarc,borderColor:C.tar,borderWidth:1.2});
     const lt='Descarregar el track (GPX)', lw=amp(lt,FB,fs)+16; pg.drawRectangle({x:M+6,y:Y(tp+B.hPeu-5),width:lw,height:B.hPeu-10,color:C.verd}); txt(lt,M+14,tp+B.hPeu/2-fs*0.45,FB,fs,C.blanc); link(M+6,tp+5,lw,B.hPeu-10,gpxU);
