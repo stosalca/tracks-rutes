@@ -671,20 +671,34 @@ function cobLlegeix(){ try{ return JSON.parse(localStorage.getItem(COB_KEY))||{}
 function cobResumHTML(a){ if(!a||!a.res) return ''; return a.res.map(r=>`<p style="margin:6px 0">${DIES.length>1?`<b>Dia ${r.j+1}:</b> `:''}Cobertura teòrica al <b>${r.pct} %</b> del recorregut.`+
   (r.trams.length?` <b style="color:#d0021b">Sense cobertura:</b> ${r.trams.map(t=>`${esc(t.de)}–${esc(t.a)} (${t.km.toFixed(1).replace('.',',')} km)`).join(' · ')}.`:' Sense trams llargs sense cobertura.')+
   (r.wps.some(w=>!w.ok)?`<br><span class="nota">Punts sense cobertura: ${r.wps.filter(w=>!w.ok).map(w=>esc(w.k)).join(', ')}. Abans d'entrar-hi, avisa el contacte extern i acorda l'hora de tornada.</span>`:'')+'</p>').join(''); }
-window.cobComposicio=async()=>{ const c=cobLlegeix(); return c.auto&&c.auto.img||null; };
+// la imatge del mapa de cobertura es desa a la memòria cau (Cache API): al localStorage no hi cap quan hi ha moltes rutes
+const COB_IMG='https://petjada.local/cob-'+RUTA.id+'.jpg';
+async function cobDesaImg(durl){ try{ const c=await caches.open('petjada-rutes-mapes-v1'); await c.put(COB_IMG,new Response(await (await fetch(durl)).blob(),{headers:{'Content-Type':'image/jpeg'}})); return true; }catch(e){ return false; } }
+async function cobImg(){ const a=cobLlegeix().auto; if(!a) return null; if(a.img) return a.img;
+  try{ const c=await caches.open('petjada-rutes-mapes-v1'), r=await c.match(COB_IMG); if(!r) return null; const b=await r.blob();
+    return await new Promise(ok=>{ const f=new FileReader(); f.onload=()=>ok(f.result); f.onerror=()=>ok(null); f.readAsDataURL(b); }); }catch(e){ return null; } }
+window.cobComposicio=cobImg;
+// migració: les imatges antigues desades al localStorage passen a la memòria cau (allibera espai per a les rutes)
+(async()=>{ try{ for(let i=localStorage.length-1;i>=0;i--){ const k=localStorage.key(i); if(!k||!k.startsWith('petjada-ruta-cob-')) continue;
+  const o=JSON.parse(localStorage.getItem(k)||'{}'); if(!o.auto||!o.auto.img) continue;
+  const c=await caches.open('petjada-rutes-mapes-v1'); await c.put('https://petjada.local/cob-'+k.slice(17)+'.jpg',new Response(await (await fetch(o.auto.img)).blob(),{headers:{'Content-Type':'image/jpeg'}}));
+  o.auto.img=null; localStorage.setItem(k,JSON.stringify(o)); } }catch(e){} })();
 window.cobText=()=>{ const c=cobLlegeix(); return [c.auto?cobResumHTML(c.auto).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():'',c.txt||''].filter(Boolean).join('\n'); };
 let COBBUSY=false;
 function pintaCob(forca){ const el=$('cob'); if(!el) return; const c=cobLlegeix(), a=c.auto;
-  el.innerHTML=`${a&&a.img?`<a href="${a.img}" target="_blank"><img src="${a.img}" style="width:100%;border-radius:8px;border:1px solid #d9d3c6" alt="Mapa de cobertura del 112 amb la ruta"></a>`:''}
+  el.innerHTML=`<div id="cob-img"></div>
     <div id="cob-res">${a?cobResumHTML(a):'<p class="nota">Encara no s\'ha calculat la cobertura d\'aquesta ruta.</p>'}</div>
     <p class="nota">Groc: cobertura teòrica del 112 (qualsevol operador). Ruta en lila; en <b style="color:#d0021b">vermell</b>, els trams sense cobertura. Punts verds amb cobertura, vermells sense.${a?` Calculat el ${new Date(a.ts).toLocaleDateString((window.LOC||'ca-ES'),{day:'numeric',month:'short'})}.`:''}</p>
     <div class="botons" style="margin:6px 0"><button class="btn s" id="cob-act">${a?'Tornar a calcular':'Calcular la cobertura'}</button><a class="btn s" href="${COB_PALS}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Pals de cobertura del 112 ↗</a><a class="btn s" href="${COB_HIPER}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Hipermapa ↗</a></div>
     <pre class="log" id="cob-log"></pre>
     <textarea id="cob-t" rows="3" placeholder="Notes de cobertura comprovades sobre el terreny (p. ex. «a P5 hi ha senyal de Movistar»)" style="width:100%;margin-top:8px;font:inherit;border:1px solid #d9d3c6;border-radius:8px;padding:8px">${esc(c.txt||'')}</textarea>
     <p class="nota" style="margin-top:6px">La cobertura és teòrica (càlcul dels operadors, no mesures sobre el terreny). També la pots veure com a capa al mapa de la ruta (Mapes i capes → Cobertura teòrica del 112). Queda desada al mòbil i surt a la fitxa tècnica del guia.</p>`;
+  if(a) cobImg().then(src=>{ const d=$('cob-img'); if(d&&src) d.innerHTML=`<a href="${src}" target="_blank"><img src="${src}" style="width:100%;border-radius:8px;border:1px solid #d9d3c6" alt="Mapa de cobertura del 112 amb la ruta"></a>`;
+    else if(d&&!COBBUSY) d.innerHTML='<p class="nota">El mapa de cobertura no s\'ha pogut desar al mòbil: toca «Tornar a calcular».</p>'; });
   $('cob-t').oninput=()=>{ const o=cobLlegeix(); o.txt=$('cob-t').value; try{localStorage.setItem(COB_KEY,JSON.stringify(o))}catch(e){} };
   const calcula=async()=>{ if(COBBUSY) return; COBBUSY=true; const lg=m=>{ const e=$('cob-log'); if(e) e.textContent=m; };
-    try{ const r=await cobAnalitza(lg); const o=cobLlegeix(); delete o.img; delete o.ref; o.auto=r;
+    try{ const r=await cobAnalitza(lg); const o=cobLlegeix(); delete o.img; delete o.ref;
+      if(await cobDesaImg(r.img)) r.img=null; o.auto=r;
       try{ localStorage.setItem(COB_KEY,JSON.stringify(o)); }catch(e){ o.auto.img=null; localStorage.setItem(COB_KEY,JSON.stringify(o)); }
       COBBUSY=false; pintaCob(); }catch(e){ COBBUSY=false; lg('No s\'ha pogut calcular: '+e.message); } };
   $('cob-act').onclick=calcula;
