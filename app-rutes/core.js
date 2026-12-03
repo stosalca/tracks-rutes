@@ -490,7 +490,7 @@ async function creaRuta(nom,dies,opc,log){
 // ---------- Claude (clau de l'usuari) ----------
 // detecta errors habituals en enganxar la clau
 function diagClau(k){ if(/^(ghp_|github_pat_|gho_)/.test(k)) return 'Això és un token de GitHub, no una clau de Claude: va a l\'apartat GitHub. La clau de Claude comença per «sk-ant-».';
-  if(!/^sk-ant-/.test(k)) return 'Aquesta clau no té el format d\'una clau d\'API d\'Anthropic (ha de començar per «sk-ant-»). Copia-la de nou de console.anthropic.com → API keys.';
+  if(!/^sk-ant-/.test(k)) return 'Aquesta clau no té el format d\'una clau d\'API d\'Anthropic (ha de començar per «sk-ant-»). Copia-la de nou de platform.claude.com → Settings → API keys (botó «🔑 Obtenir una clau de Claude»).';
   if(k.length<60) return 'La clau sembla incompleta (massa curta): torna-la a copiar sencera.'; return ''; }
 async function cridaClaude(messages,tools,maxTok){
   const key=(CONF.key||'').replace(/\s+/g,''); if(!key) throw new Error('Falta la clau d\'API (pestanya Rutes → Claude).'); const dk=diagClau(key); if(dk) throw new Error(dk);
@@ -687,7 +687,7 @@ function iniciaLib(){
   ['c-key','c-model','c-gnom','c-gtel'].forEach(id=>$(id).onchange=dc);
   $('c-prova').onclick=async()=>{ dc(); const lg=$('c-log'); lg.textContent='Comprovant amb Anthropic…';
     try{ const j=await cridaClaude([{role:'user',content:'Respon només: OK'}],undefined,10); lg.textContent='La clau funciona (model '+(j.model||CONF.model)+'). Ja pots fer servir les funcions amb Claude.'; }
-    catch(e){ lg.textContent=e.message+(/no és vàlida/.test(e.message)?'\nPossibles causes: la clau s\'ha esborrat o desactivat a console.anthropic.com, falta un tros en copiar-la, o és d\'un altre compte. Crea\'n una de nova i enganxa-la.':''); } };
+    catch(e){ lg.textContent=e.message+(/no és vàlida/.test(e.message)?'\nPossibles causes: la clau s\'ha esborrat o desactivat a la consola de Claude (platform.claude.com), falta un tros en copiar-la, o és d\'un altre compte. Crea\'n una de nova i enganxa-la.':''); } };
   { const g=ghConf(); $('g-tok').value=g.token||''; $('g-repo').value=g.repo||'stosalca/tracks-rutes';
     const dg=()=>{ escriu(GHK,{token:$('g-tok').value.trim(),repo:$('g-repo').value.trim()||'stosalca/tracks-rutes'}); }; ['g-tok','g-repo'].forEach(id=>{ $(id).onchange=dg; $(id).oninput=dg; });
     $('g-prova').onclick=async()=>{ dg(); $('g-log').textContent='Comprovant…'; try{ $('g-log').textContent='Correcte: pots pujar a '+await ghProva()+'.'; }catch(e){ $('g-log').textContent='No funciona: '+e.message; } }; }

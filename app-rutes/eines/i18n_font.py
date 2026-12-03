@@ -390,6 +390,8 @@ FULL = [
 ("Nom del punt","Nombre del punto","Point name","Nom du point","Nome del punto"),
 ("📍 Situar-nos automàticament","📍 Situarnos automáticamente","📍 Locate us automatically","📍 Nous situer automatiquement","📍 Localizzarci automaticamente"),
 ("Comprovar la clau","Comprobar la clave","Check the key","Vérifier la clé","Verifica la chiave"),
+("🔑 Obtenir una clau de Claude","🔑 Obtener una clave de Claude","🔑 Get a Claude API key","🔑 Obtenir une clé Claude","🔑 Ottieni una chiave Claude"),
+("Saldo del compte","Saldo de la cuenta","Account balance","Solde du compte","Saldo dell'account"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

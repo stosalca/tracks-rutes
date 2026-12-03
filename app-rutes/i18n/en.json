@@ -365,7 +365,9 @@
 "Buscar info al web d'aquest punt": "Search the web for this point",
 "Nom del punt": "Point name",
 "📍 Situar-nos automàticament": "📍 Locate us automatically",
-"Comprovar la clau": "Check the key"
+"Comprovar la clau": "Check the key",
+"🔑 Obtenir una clau de Claude": "🔑 Get a Claude API key",
+"Saldo del compte": "Account balance"
 },
 "glossari": {
 "obaga": "shady side",
