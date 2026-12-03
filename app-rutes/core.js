@@ -17,15 +17,30 @@ const LIB='petjada-rutes-lib', ACT='petjada-ruta-activa', CONFK='petjada-rutes-c
 const llegeix=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const escriu=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const lib=()=>llegeix(LIB,[]);
-const carregaRuta=id=>llegeix('petjada-ruta-'+id,null);
+// Les rutes es desen a IndexedDB (centenars de MB) i no al localStorage del navegador (uns 5 MB, s'omplia: «exceeded the quota»).
+// Es carreguen totes a memòria en arrencar, així la resta de l'app les pot llegir de manera síncrona.
+const RSTORE=new Map(); let RDB=null;
+const idb=()=>RDB||(RDB=new Promise((ok,ko)=>{ try{ const q=indexedDB.open('petjada',1); q.onupgradeneeded=()=>{ q.result.createObjectStore('rutes'); }; q.onsuccess=()=>ok(q.result); q.onerror=()=>ko(q.error); }catch(e){ ko(e); } }));
+const idbOp=(mode,fn)=>idb().then(db=>new Promise((ok,ko)=>{ const t=db.transaction('rutes',mode), st=t.objectStore('rutes'); const r=fn(st); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>ko(t.error); }));
+let IDB_OK=true;
+async function precarregaRutes(){
+  try{ const db=await idb(); await new Promise((ok,ko)=>{ const t=db.transaction('rutes','readonly'), c=t.objectStore('rutes').openCursor();
+      c.onsuccess=()=>{ const cu=c.result; if(cu){ RSTORE.set(cu.key,cu.value); cu.continue(); } else ok(); }; c.onerror=()=>ko(c.error); });
+    // migració: les rutes que encara són al localStorage passen a IndexedDB i s'alliberen
+    for(const x of lib()){ const k='petjada-ruta-'+x.id, v=localStorage.getItem(k); if(v==null) continue;
+      try{ const r=JSON.parse(v); if(!RSTORE.has(x.id)){ RSTORE.set(x.id,r); await idbOp('readwrite',st=>st.put(r,x.id)); } localStorage.removeItem(k); }catch(e){} }
+    try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  }catch(e){ IDB_OK=false; } }
+const carregaRuta=id=>{ if(RSTORE.has(id)){ const r=RSTORE.get(id); return r?structuredClone(r):null; } return llegeix('petjada-ruta-'+id,null); };
 function desaRuta(r){
-  escriu('petjada-ruta-'+r.id,r);
+  if(IDB_OK&&typeof indexedDB!=='undefined'){ const c=structuredClone(r); RSTORE.set(r.id,c); idbOp('readwrite',st=>st.put(c,r.id)).catch(e=>{ console.error('IndexedDB',e); try{ escriu('petjada-ruta-'+r.id,r); }catch(e2){} }); try{ localStorage.removeItem('petjada-ruta-'+r.id); }catch(e){} }
+  else escriu('petjada-ruta-'+r.id,r);
   const L=lib().filter(x=>x.id!==r.id); L.push({id:r.id,nom:r.nom,dies:r.dies.map(d=>({titol:d.titol,data:d.data})),creat:r.creat}); escriu(LIB,L);
 }
 // rutes publicades (preparades per Claude) que l'usuari ha esborrat del mòbil: no es tornen a baixar soles
 const AMAG='petjada-rutes-amagades', amagades=()=>llegeix(AMAG,[]);
 function esborraRuta(id){ const r0=carregaRuta(id); if(r0&&r0.publicada&&!amagades().some(x=>x.id===id)) escriu(AMAG,amagades().concat([{id,nom:r0.nom}]));
-  localStorage.removeItem('petjada-ruta-'+id); ['st','meteo','serveis','serveis2','wiki'].forEach(k=>localStorage.removeItem('petjada-ruta-'+k+'-'+id)); escriu(LIB,lib().filter(x=>x.id!==id)); if(localStorage.getItem(ACT)===JSON.stringify(id)) localStorage.removeItem(ACT); }
+  RSTORE.delete(id); idbOp('readwrite',st=>st.delete(id)).catch(()=>{}); localStorage.removeItem('petjada-ruta-'+id); ['st','meteo','serveis','serveis2','wiki'].forEach(k=>localStorage.removeItem('petjada-ruta-'+k+'-'+id)); escriu(LIB,lib().filter(x=>x.id!==id)); if(localStorage.getItem(ACT)===JSON.stringify(id)) localStorage.removeItem(ACT); }
 window.CONF=llegeix(CONFK,{});
 
 // ---------- GPX ----------
@@ -618,6 +633,8 @@ async function pujaRuta(id,lg){ const r=carregaRuta(id); if(!r) throw new Error(
 let pendents=null; // dies llegits del GPX abans de crear la ruta
 function pintaLib(){
   const act=llegeix(ACT,null), L=lib();
+  if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(e=>{ let el=$('lib-espai'); if(!el){ el=document.createElement('p'); el.id='lib-espai'; el.className='nota'; $('lib-llista').after(el); }
+    const mb=v=>(v/1048576).toFixed(v<1048576*10?1:0).replace('.',',')+' MB'; el.textContent=`Espai que fa servir l'app al mòbil: ${mb(e.usage||0)} de ${mb(e.quota||0)} disponibles (rutes, mapes desats i meteo).`; }).catch(()=>{});
   $('lib-llista').innerHTML=L.length?L.slice().reverse().map(x=>`<div class="lr ${x.id===act?'on':''}"><h3>${esc(x.nom)}${(carregaRuta(x.id)||{}).publicada?' <small class="pub">preparada per Claude</small>':''}</h3>
     <p class="nota">${x.dies.map(d=>esc(d.titol)+(d.data?' · '+new Date(d.data+'T12:00').toLocaleDateString((window.LOC||'ca-ES'),{weekday:'short',day:'numeric',month:'short'}):'')).join(' / ')}</p>
     <div class="botons" style="margin-top:6px"><button class="btn s" data-obre="${x.id}">${x.id===act?'Obrir':'Fer servir aquesta ruta'}</button>
@@ -693,7 +710,8 @@ function mostraVista(v){
 }
 
 // ---------- arrencada ----------
-window.arrencaApp=function(){
+window.arrencaApp=async function(){ await precarregaRutes(); arrenca0(); };
+function arrenca0(){
   iniciaLib();
   sincronitzaPublicades().then(n=>{ if(!n) return; const act=llegeix(ACT,null);
     if(!act||!carregaRuta(act)){ const L=lib(); escriu(ACT,L[L.length-1].id); location.reload(); return; }
