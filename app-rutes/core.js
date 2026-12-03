@@ -488,13 +488,17 @@ async function creaRuta(nom,dies,opc,log){
 }
 
 // ---------- Claude (clau de l'usuari) ----------
+// detecta errors habituals en enganxar la clau
+function diagClau(k){ if(/^(ghp_|github_pat_|gho_)/.test(k)) return 'Això és un token de GitHub, no una clau de Claude: va a l\'apartat GitHub. La clau de Claude comença per «sk-ant-».';
+  if(!/^sk-ant-/.test(k)) return 'Aquesta clau no té el format d\'una clau d\'API d\'Anthropic (ha de començar per «sk-ant-»). Copia-la de nou de console.anthropic.com → API keys.';
+  if(k.length<60) return 'La clau sembla incompleta (massa curta): torna-la a copiar sencera.'; return ''; }
 async function cridaClaude(messages,tools,maxTok){
-  const key=(CONF.key||'').trim(); if(!key) throw new Error('Falta la clau d\'API (pestanya Rutes → Claude).');
+  const key=(CONF.key||'').replace(/\s+/g,''); if(!key) throw new Error('Falta la clau d\'API (pestanya Rutes → Claude).'); const dk=diagClau(key); if(dk) throw new Error(dk);
   const res=await fetchT('https://api.anthropic.com/v1/messages',300000,{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
     body:JSON.stringify({model:CONF.model||'claude-sonnet-5-5',max_tokens:maxTok||8000,messages,tools})});
   const j=await res.json().catch(()=>({}));
   if(!res.ok){ const m=(j.error&&j.error.message)||res.statusText;
-    throw new Error(res.status===401?'La clau d\'API no és vàlida.':res.status===429?'Massa peticions o límit de despesa: torna-ho a provar d\'aquí una estona.':res.status===400&&/credit/i.test(m)?'El compte de l\'API no té saldo.':'Error de l\'API ('+res.status+'): '+m); }
+    throw new Error(res.status===401?'Anthropic diu que la clau d\'API no és vàlida ('+m+'). Comprova-la a la pestanya Rutes → Claude → «Comprovar la clau».':res.status===429?'Massa peticions o límit de despesa: torna-ho a provar d\'aquí una estona.':res.status===400&&/credit/i.test(m)?'El compte de l\'API no té saldo.':'Error de l\'API ('+res.status+'): '+m); }
   return j;
 }
 function peticioClaude(r){
@@ -679,8 +683,11 @@ function formDia(d,i,p){ return `<div class="dia-f"><b>${esc(d.titol)}</b>
 function llegeixFormDia(d,i,p){ d.data=$(p+'-d'+i).value; d.sortida=$(p+'-s'+i).value||'09:00'; d.objectiu=$(p+'-o'+i).value||'17:00'; }
 function iniciaLib(){
   $('c-key').value=CONF.key||''; $('c-model').value=CONF.model||'claude-sonnet-5-5'; $('c-gnom').value=CONF.guiaNom||''; $('c-gtel').value=CONF.guiaTel||'';
-  const dc=()=>{ const tenia=!!(CONF.key||'').trim(); CONF.key=$('c-key').value.trim(); CONF.model=$('c-model').value; CONF.guiaNom=$('c-gnom').value.trim(); CONF.guiaTel=$('c-gtel').value.trim(); escriu(CONFK,CONF); if(tenia!==!!CONF.key) pintaLib(); };
+  const dc=()=>{ const tenia=!!(CONF.key||'').trim(); CONF.key=$('c-key').value.replace(/\s+/g,''); CONF.model=$('c-model').value; CONF.guiaNom=$('c-gnom').value.trim(); CONF.guiaTel=$('c-gtel').value.trim(); escriu(CONFK,CONF); if(tenia!==!!CONF.key) pintaLib(); };
   ['c-key','c-model','c-gnom','c-gtel'].forEach(id=>$(id).onchange=dc);
+  $('c-prova').onclick=async()=>{ dc(); const lg=$('c-log'); lg.textContent='Comprovant amb Anthropic…';
+    try{ const j=await cridaClaude([{role:'user',content:'Respon només: OK'}],undefined,10); lg.textContent='La clau funciona (model '+(j.model||CONF.model)+'). Ja pots fer servir les funcions amb Claude.'; }
+    catch(e){ lg.textContent=e.message+(/no és vàlida/.test(e.message)?'\nPossibles causes: la clau s\'ha esborrat o desactivat a console.anthropic.com, falta un tros en copiar-la, o és d\'un altre compte. Crea\'n una de nova i enganxa-la.':''); } };
   { const g=ghConf(); $('g-tok').value=g.token||''; $('g-repo').value=g.repo||'stosalca/tracks-rutes';
     const dg=()=>{ escriu(GHK,{token:$('g-tok').value.trim(),repo:$('g-repo').value.trim()||'stosalca/tracks-rutes'}); }; ['g-tok','g-repo'].forEach(id=>{ $(id).onchange=dg; $(id).oninput=dg; });
     $('g-prova').onclick=async()=>{ dg(); $('g-log').textContent='Comprovant…'; try{ $('g-log').textContent='Correcte: pots pujar a '+await ghProva()+'.'; }catch(e){ $('g-log').textContent='No funciona: '+e.message; } }; }
