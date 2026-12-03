@@ -699,9 +699,9 @@ function formDia(d,i,p){ return `<div class="dia-f"><b>${esc(d.titol)}</b>
 function llegeixFormDia(d,i,p){ d.data=$(p+'-d'+i).value; d.sortida=$(p+'-s'+i).value||'09:00'; d.objectiu=$(p+'-o'+i).value||'17:00'; }
 function iniciaLib(){
   $('c-key').value=CONF.key||''; $('c-model').value=CONF.model||'claude-sonnet-5-5'; $('c-gnom').value=CONF.guiaNom||''; $('c-gtel').value=CONF.guiaTel||'';
-  const dc=()=>{ const tenia=!!(CONF.key||'').trim(); CONF.key=$('c-key').value.replace(/\s+/g,''); CONF.model=$('c-model').value; CONF.guiaNom=$('c-gnom').value.trim(); CONF.guiaTel=$('c-gtel').value.trim(); escriu(CONFK,CONF); if(tenia!==!!CONF.key) pintaLib(); };
+  const dc=()=>{ const tenia=!!(CONF.key||'').trim(), nova=$('c-key').value.replace(/\s+/g,''); if(nova!==CONF.key) try{ localStorage.removeItem('petjada-ia-ko'); }catch(e){} CONF.key=nova; CONF.model=$('c-model').value; CONF.guiaNom=$('c-gnom').value.trim(); CONF.guiaTel=$('c-gtel').value.trim(); escriu(CONFK,CONF); if(tenia!==!!CONF.key) pintaLib(); };
   ['c-key','c-model','c-gnom','c-gtel'].forEach(id=>$(id).onchange=dc);
-  $('c-prova').onclick=async()=>{ dc(); const lg=$('c-log'); lg.textContent='Comprovant amb Anthropic…';
+  $('c-prova').onclick=async()=>{ dc(); try{ localStorage.removeItem('petjada-ia-ko'); }catch(e){} const lg=$('c-log'); lg.textContent='Comprovant amb Anthropic…';
     try{ const j=await cridaClaude([{role:'user',content:'Respon només: OK'}],undefined,10); lg.textContent='La clau funciona (model '+(j.model||CONF.model)+'). Ja pots fer servir les funcions amb Claude.'; }
     catch(e){ lg.textContent=e.message+(/no és vàlida/.test(e.message)?'\nPossibles causes: la clau s\'ha esborrat o desactivat a la consola de Claude (platform.claude.com), falta un tros en copiar-la, o és d\'un altre compte. Crea\'n una de nova i enganxa-la.':''); } };
   { const g=ghConf(); $('g-tok').value=g.token||''; $('g-repo').value=g.repo||'stosalca/tracks-rutes';

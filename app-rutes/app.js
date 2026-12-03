@@ -496,6 +496,13 @@ $('e-ext').onchange=desaExt; $('e-ext-nom').onchange=desaExt;
 pintaTels();
 
 // ---------- Serveis a prop (OpenStreetMap) i Viquipèdia, si la ruta no té guió de Claude ----------
+// Overpass: POST (sense límit de llargada d'adreça), diversos servidors alhora; torna el primer que respongui bé
+async function ovQ(q,ms){ const S=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+  const una=async u=>{ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms); try{ const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'content-type':'application/x-www-form-urlencoded'},signal:c.signal}); if(!r.ok) throw new Error(r.status); const j=await r.json(); if(j.remark&&/runtime error|timed out/i.test(j.remark)&&!(j.elements||[]).length) throw new Error('remark'); return j; } finally{ clearTimeout(t); } };
+  try{ return await Promise.any(S.map(una)); }catch(e){ await new Promise(r=>setTimeout(r,1500)); return await Promise.any(S.slice(0,2).map(una)); } }
+// si la clau de Claude no té saldo o no és vàlida, no la tornem a provar en 12 h (les cerques van directes a les fonts lliures)
+const IA_KO='petjada-ia-ko';
+const iaKO=()=>{ try{ return Date.now()-(+localStorage.getItem(IA_KO)||0)<12*3600e3; }catch(e){ return false; } };
 const fT=async(u,ms,opt={})=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(u,{...opt,signal:c.signal});}finally{clearTimeout(t);}};
 const SERV_KEY='petjada-ruta-serveis2-'+RUTA.id, WIKI_KEY='petjada-ruta-wiki-'+(window.LANG||'ca')+'-'+RUTA.id;
 const SERV_TIPUS=[['hosp','Hospitals',3],['cap','CAP i centres de salut',3],['farm','Farmàcies',2],['pol','Policia',2],['taxi','Taxis',3],['info','Oficines de turisme',2],['ref','Refugis guardats',2]];
@@ -602,8 +609,8 @@ Respon NOMÉS amb un JSON així: {"<id>":{"resum":"...","fonts":[{"t":"títol cu
 async function npBusca(pts){ const lg=t=>{ $('np-log').textContent=t; }; if(!navigator.onLine) throw new Error('cal connexió');
   const o=npLlegeix(), P=paisRuta(), zona=RUTA.nom+(P.id!=='mon'?' ('+P.nom+')':'');
   let avisIA='';
-  if(window.teClauIA&&teClauIA()) try{
-    for(let i=0;i<pts.length;i+=6){ const tr=pts.slice(i,i+6); lg(`Buscant al web (${i+1}-${i+tr.length} de ${pts.length})…`);
+  if(window.teClauIA&&teClauIA()&&!iaKO()) try{
+    for(let i=0;i<pts.length;i+=6){ const tr=pts.slice(i,i+6); lg(`Buscant al web amb Claude (${i+1}-${i+tr.length} de ${pts.length})…`);
       const llista=tr.map(p=>({id:p.id,nom:p.n,lat:+p.ll[0].toFixed(5),lon:+p.ll[1].toFixed(5),alcada:Math.round(p.ll[2]||0)}));
       const prompt=npPrompt(zona,llista);
       const j=await cridaClaude([{role:'user',content:prompt}],[{type:'web_search_20250305',name:'web_search',max_uses:Math.min(15,tr.length*3)}],6000);
@@ -611,24 +618,32 @@ async function npBusca(pts){ const lg=t=>{ $('np-log').textContent=t; }; if(!nav
       tr.forEach(p=>{ const x=r[p.id]; if(!x) return; o[p.id]=o[p.id]||{}; o[p.id].web={resum:x.resum,fonts:(x.fonts||[]).filter(f=>/^https?:/.test(f.u||'')),via:'Cerca al web amb Claude',ts:Date.now()}; });
       npDesa(o); }
     lg('Fet. Revisa els resums abans d\'explicar-los.'); return; }
-  catch(e){ avisIA='Claude no ha pogut fer la cerca ('+e.message.split('.')[0]+'), així que l\'he feta sense Claude. '; lg(avisIA); }
-  // sense clau: Viquipèdia (català, castellà, anglès i l'idioma del país) i Wikidata
+  catch(e){ // saldo, clau no vàlida…: no la tornem a provar en 12 h i seguim sense Claude, sense espantar
+    if(/saldo|credit|vàlida|valid|clau|401|403/i.test(e.message)) try{ localStorage.setItem(IA_KO,Date.now()); }catch(x){}
+    avisIA='(Sense Claude: '+e.message.split(/[.(]/)[0].trim().toLowerCase()+'.) '; }
+  // fonts lliures: Viquipèdia (català, castellà, anglès i l'idioma del país), Viquiviatges i OpenStreetMap — tot en paral·lel
   const idiomes=[...new Set(['ca','es','en',({fr:'fr',ch:'de',at:'de',de:'de',it:'it',si:'sl',pt:'pt',no:'no',gr:'el',tr:'tr'})[P.id]].filter(Boolean))];
-  // descripcions i patrimoni d'OpenStreetMap a tocar de cada punt (una sola consulta)
-  let osm=[]; try{ const q='[out:json][timeout:25];('+pts.map(p=>`nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["description"];nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["heritage"];nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["historic"];`).join('')+');out center tags;';
-    const oj=await Promise.any(OVERPASS.map(u=>fetchT(u+'?data='+encodeURIComponent(q),30000).then(r=>{ if(!r.ok) throw 0; return r.json(); }))); osm=(oj.elements||[]).map(e=>({t:e.tags||{},ll:e.lat!=null?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null})).filter(e=>e.ll); }catch(e){}
-  for(const [n,p] of pts.entries()){ lg(avisIA+`Buscant info (${n+1} de ${pts.length})…`); const trob=[];
-    for(const l of ['ca','es','en']){ try{ const g=await (await fT(`https://${l}.wikivoyage.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.ll[0]}|${p.ll[1]}&ggsradius=1000&ggslimit=1&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`,10000)).json();
-      Object.values(g.query&&g.query.pages||{}).forEach(a=>{ if(a.extract&&a.extract.length>40) trob.push({t:a.title,x:a.extract.trim(),u:a.fullurl,d:900,l:l+' · Viquiviatges',vg:1}); }); if(trob.some(x=>x.vg)) break; }catch(e){} }
-    osm.filter(e=>hav([p.ll[0],p.ll[1]],e.ll)<250).slice(0,2).forEach(e=>{ const tg=e.t, nm=tg['name:ca']||tg.name, ds=tg['description:ca']||tg.description||'';
-      const HIST={farm:'mas antic',castle:'castell',ruins:'ruïnes',wayside_cross:'creu de terme',wayside_shrine:'capelleta',monument:'monument',memorial:'memorial',archaeological_site:'jaciment arqueològic',building:'edifici històric',tower:'torre',church:'església',chapel:'capella',monastery:'monestir',bridge:'pont antic',mine:'mina antiga',kiln:'forn antic',charcoal_pile:'sitja de carboners',lime_kiln:'forn de calç',boundary_stone:'fita'};
+  const jget=(u,ms)=>fT(u,ms).then(r=>r.ok?r.json():{}).catch(()=>({}));
+  const osmP=ovQ('[out:json][timeout:25];('+pts.map(p=>`nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["description"];nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["heritage"];nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["historic"];`).join('')+');out center tags;',30000)
+    .then(oj=>(oj.elements||[]).map(e=>({t:e.tags||{},ll:e.lat!=null?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null})).filter(e=>e.ll)).catch(()=>[]);
+  const HIST={farm:'mas antic',castle:'castell',ruins:'ruïnes',wayside_cross:'creu de terme',wayside_shrine:'capelleta',monument:'monument',memorial:'memorial',archaeological_site:'jaciment arqueològic',building:'edifici històric',tower:'torre',church:'església',chapel:'capella',monastery:'monestir',bridge:'pont antic',mine:'mina antiga',kiln:'forn antic',charcoal_pile:'sitja de carboners',lime_kiln:'forn de calç',boundary_stone:'fita'};
+  let fets=0, ambInfo=0;
+  const unPunt=async p=>{ const trob=[];
+    const [vgs,wps]=await Promise.all([
+      Promise.all(['ca','es','en'].map(l=>jget(`https://${l}.wikivoyage.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.ll[0]}|${p.ll[1]}&ggsradius=1000&ggslimit=1&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`,10000).then(g=>({l,g})))),
+      Promise.all(idiomes.map(l=>jget(`https://${l}.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.ll[0]}|${p.ll[1]}&ggsradius=1500&ggslimit=3&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`,12000).then(g=>({l,g}))))]);
+    for(const {l,g} of vgs){ const a=Object.values(g.query&&g.query.pages||{}).find(a=>a.extract&&a.extract.length>40); if(a){ trob.push({t:a.title,x:a.extract.trim(),u:a.fullurl,d:900,l:l+' · Viquiviatges',vg:1}); break; } }
+    for(const {l,g} of wps) Object.values(g.query&&g.query.pages||{}).forEach(a=>{ if(a.extract&&!trob.some(t=>t.t===a.title)) trob.push({t:a.title,x:a.extract.trim(),u:a.fullurl,d:a.coordinates?hav([p.ll[0],p.ll[1]],[a.coordinates[0].lat,a.coordinates[0].lon]):9e9,l}); });
+    (await osmP).filter(e=>hav([p.ll[0],p.ll[1]],e.ll)<250).slice(0,2).forEach(e=>{ const tg=e.t, nm=tg['name:ca']||tg.name, ds=tg['description:ca']||tg.description||'';
       const tip=tg.historic?(HIST[tg.historic]||'element històric'):tg.heritage?'patrimoni protegit':''; const x=[ds,tip].filter(Boolean).join(' · ');
       if(x&&!trob.some(t=>t.t===nm)) trob.push({t:nm,x:x.endsWith('.')?x:x+'.',u:`https://www.openstreetmap.org/?mlat=${e.ll[0]}&mlon=${e.ll[1]}#map=18/${e.ll[0]}/${e.ll[1]}`,d:hav([p.ll[0],p.ll[1]],e.ll),l:'OpenStreetMap',osm:1}); });
-    for(const l of idiomes){ try{ const g=await (await fT(`https://${l}.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.ll[0]}|${p.ll[1]}&ggsradius=1500&ggslimit=3&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`,12000)).json();
-      Object.values(g.query&&g.query.pages||{}).forEach(a=>{ if(a.extract&&!trob.some(t=>t.t===a.title)) trob.push({t:a.title,x:a.extract.trim(),u:a.fullurl,d:a.coordinates?hav([p.ll[0],p.ll[1]],[a.coordinates[0].lat,a.coordinates[0].lon]):9e9,l}); }); }catch(e){} }
     trob.sort((a,b)=>a.d-b.d); const sel=trob.filter(x=>!x.vg).slice(0,2).concat(trob.filter(x=>x.vg).slice(0,1));
-    if(sel.length){ o[p.id]=o[p.id]||{}; o[p.id].web={resum:sel.map(a=>`${a.t}: ${a.x}`).join(' '),fonts:sel.map(a=>({t:(a.osm||a.vg?a.l:'Viquipèdia ('+a.l+')')+' · '+a.t,u:a.u})),via:'Viquipèdia, Viquiviatges i OpenStreetMap (cerca automàtica sense Claude)',ts:Date.now()}; } }
-  npDesa(o); lg(avisIA+'Fet amb Viquipèdia, Viquiviatges i OpenStreetMap. Amb una clau de Claude amb saldo buscaria a tot el web.'); }
+    if(sel.length){ ambInfo++; o[p.id]=o[p.id]||{}; o[p.id].web={resum:sel.map(a=>`${a.t}: ${a.x}`).join(' '),fonts:sel.map(a=>({t:(a.osm||a.vg?a.l:'Viquipèdia ('+a.l+')')+' · '+a.t,u:a.u})),via:'Viquipèdia, Viquiviatges i OpenStreetMap (cerca automàtica sense Claude)',ts:Date.now()}; }
+    fets++; lg(avisIA+`Buscant info (${fets} de ${pts.length})…`); };
+  lg(avisIA+`Buscant info (0 de ${pts.length})…`);
+  for(let i=0;i<pts.length;i+=4) await Promise.all(pts.slice(i,i+4).map(unPunt));
+  npDesa(o);
+  lg(avisIA+(ambInfo?`Fet: info trobada per a ${ambInfo} de ${pts.length} punts (Viquipèdia, Viquiviatges i OpenStreetMap). Revisa-la abans d'explicar-la.`:'No he trobat info a prop d\'aquests punts. Torna-ho a provar més tard o escriu les teves notes.')); }
 // sense clau d'API: amb el xat de Claude (pla Pro/Max) copiant i enganxant
 $('np-xat').onclick=async()=>{ const P=paisRuta(), zona=RUTA.nom+(P.id!=='mon'?' ('+P.nom+')':'');
   const llista=npPunts().map(p=>({id:p.id,nom:p.n,lat:+p.ll[0].toFixed(5),lon:+p.ll[1].toFixed(5),alcada:Math.round(p.ll[2]||0)}));
@@ -678,14 +693,14 @@ async function briAuto(forca){ if(BRI_AUTO) return; BRI_AUTO=true; const st=t=>{
 (node(around:15000,${la},${lo})["natural"="peak"]["name"]["ele"];node(around:20000,${la},${lo})["place"~"^(city|town)$"]["name"];node(around:8000,${la},${lo})["place"="village"]["name"];way(around:4000,${A[0]},${A[1]})["natural"~"^(ridge|mountain_range)$"]["name"];way(around:4000,${Mg[0]},${Mg[1]})["natural"~"^(ridge|mountain_range)$"]["name"];node(around:12000,${la},${lo})["natural"="mountain_range"]["name"];);out center tags;`;
     // les dues consultes alhora; servidors d'Overpass en paral·lel (el primer que respongui)
     const nomP=fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=ca&lat=${A[0]}&lon=${A[1]}`,15000).then(r=>r.json()).catch(()=>({}));
-    const ovP=Promise.any(OVERPASS.map(u=>fetchT(u+'?data='+encodeURIComponent(q),35000).then(r=>{ if(!r.ok) throw 0; return r.json(); }))).catch(()=>({elements:[]}));
+    const ovP=ovQ(q,35000).catch(()=>({elements:[],ko:1}));
     const [nj,oj]=await Promise.all([nomP,ovP]); const ad=nj.address||{}, els=oj.elements||[];
     const muni=ad.city||ad.town||ad.village||ad.municipality||ad.hamlet||'', com=ad.county||'', prov=ad.province||ad.state_district||'', reg=ad.state||ad.region||'', pais=ad.country||'';
     const tg=e=>e.tags||{}, nom=e=>tg(e)['name:ca']||tg(e).name;
     const esp=[...new Set(els.filter(e=>e.type==='area'&&(/protected_area|national_park/.test(tg(e).boundary||'')||tg(e).leisure==='nature_reserve')).map(nom))];
     const serres=[...new Set(els.filter(e=>(e.type==='area'||e.type==='way'||e.type==='node')&&/mountain_range|massif|ridge/.test(tg(e).natural||'')).map(nom))].slice(0,3);
     const capes=[pais,reg,prov&&prov!==reg?'província de '+prov:'',com?(/^(comarca|el |la |les |l')/i.test(com)?com:'comarca: '+com):'',muni?'municipi de '+muni:''].filter(Boolean);
-    const onTxt=[capes.join(' › '),serres.length?'Serra / massís: '+serres.join(', '):'',esp.length?'Espai protegit: '+esp.join(', '):'Espai protegit: no n\'he trobat cap (comprova-ho)'].filter(Boolean).join('\n');
+    const onTxt=[capes.join(' › '),serres.length?'Serra / massís: '+serres.join(', '):'',esp.length?'Espai protegit: '+esp.join(', '):oj.ko?'':'Espai protegit: no n\'he trobat cap (comprova-ho)'].filter(Boolean).join('\n');
     // 3) el que ens envolta: per a cada punt cardinal, el cim més alt i el poble més important
     const rb=(a,b)=>{ const f1=la*Math.PI/180, f2=a*Math.PI/180, dl=(b-lo)*Math.PI/180; return (Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl))*180/Math.PI+360)%360; };
     const sector=br=>br>=315||br<45?'N':br<135?'E':br<225?'S':'O', pos=e=>e.lat!=null?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;
@@ -697,11 +712,18 @@ async function briAuto(forca){ if(BRI_AUTO) return; BRI_AUTO=true; const st=t=>{
     ['N','E','S','O'].forEach(c=>{ const cm=cims.filter(x=>x.s===c).sort((a,b)=>(b.ele-b.d/200)-(a.ele-a.d/200))[0];
       const pb=pobles.filter(x=>x.s===c).sort((a,b)=>(b.w*10+Math.log10(b.pop+10)*3-b.d/3000)-(a.w*10+Math.log10(a.pop+10)*3-a.d/3000))[0];
       if(cm) R4[c].push(`${cm.n} (${Math.round(cm.ele)} m)`); if(pb) R4[c].push(`${pb.n} (a ${kmT(pb.d)} del centre de la ruta)`); });
+    // si Overpass no respon: el poble més proper a uns 8 km cap a cada punt cardinal, amb Nominatim (una consulta per segon)
+    if(oj.ko){ const off={N:[0.072,0],E:[0,0.072/Math.cos(la*Math.PI/180)],S:[-0.072,0],O:[0,-0.072/Math.cos(la*Math.PI/180)]};
+      for(const c of ['N','E','S','O']){ st(`Overpass no respon; busco què hi ha cap al ${c} amb Nominatim…`);
+        const [a,b]=[la+off[c][0],lo+off[c][1]]; const r=await fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=13&addressdetails=1&accept-language=ca&lat=${a}&lon=${b}`,12000).then(r=>r.json()).catch(()=>({}));
+        const x=r.address||{}, n=x.village||x.town||x.city||x.hamlet||x.municipality||'';
+        if(n&&n!==muni) R4[c].push(`${n} (a uns ${kmT(hav([la,lo],[+r.lat||a,+r.lon||b]))} del centre de la ruta)`);
+        await new Promise(z=>setTimeout(z,1100)); } }
     const d=briDades(); let canvis=0;
     const posa=(k,v)=>{ if(v&&(forca||!d[k])){ d[k]=v; canvis++; } };
     posa('on',onTxt); ['N','E','S','O'].forEach(c=>posa('r'+c,R4[c].join(' · ')));
     d.autoTs=Date.now(); briDesa(d); BRI_AUTO=false; pintaBriefing();
-    st((els.length?'':'No s\'ha pogut consultar Overpass (cims, serres i espais protegits): torna-ho a provar més tard. ')+'Omplert automàticament amb OpenStreetMap. Revisa-ho i retoca-ho si cal.');
+    st('Omplert automàticament amb OpenStreetMap. Revisa-ho i retoca-ho si cal.'+(oj.ko?' (El servidor de cims i espais protegits no ha respost: torna a tocar el botó més tard per completar-ho.)':''));
   }catch(e){ st('No s\'ha pogut situar automàticament: '+e.message); }
   BRI_AUTO=false; }
 function pintaBriefing(){ const el=$('bri'); if(!el) return; const B=briDades(), E=B.fet||{};
@@ -1479,7 +1501,6 @@ function zoomMapa(dz,fx,fy){
 
 // ---------- Camins d'OpenStreetMap (dades vectorials, desades per anar sense cobertura) ----------
 const OSM_KEY='https://petjada.local/osm-camins-'+RUTA.id+'.json';  // clau interna a la memòria cau
-const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 const OSM={ways:null,on:true};
 // estils: 0 carretera, 1 camí asfaltat/secundari, 2 pista, 3 corriol, 4 escales
 const OSTY=[
@@ -1572,9 +1593,8 @@ async function descarregaOFM(){
 async function descarregaOverpass(){
   const [S,W,N,E]=bboxRutes();
   const q=`[out:json][timeout:50];way["highway"](${S},${W},${N},${E});out geom;`;
-  for(const u of OVERPASS){
-    try{ const res=await fetchT(u+'?data='+encodeURIComponent(q),180000); if(!res.ok) throw 0;
-      const j=await res.json(), ways=[];
+  for(const u of [0]){
+    try{ const j=await ovQ(q,180000), ways=[];
       for(const el of j.elements||[]){ if(el.type!=='way'||!el.geometry||!el.tags) continue;
         const t=tipusOSM(el.tags.highway||''); if(t<0) continue;
         const xy=[]; for(const g of el.geometry){const [x,y]=wpx(g.lat,g.lon,0); xy.push(x,y);} ways.push({t,xy}); }
@@ -1642,9 +1662,8 @@ async function descarregaSendersWMT(S,W,N,E){
 // demana a Overpass les relacions de senders de la zona i les vies que en formen part (retallades a la zona)
 async function descarregaSenders(S,W,N,E){
   const q=`[out:json][timeout:60];rel["route"~"^(hiking|foot)$"](${S},${W},${N},${E})->.r;.r out body;way(r.r)(${S},${W},${N},${E});out geom;`;
-  for(const u of OVERPASS){
-    try{ const res=await fetchT(u+'?data='+encodeURIComponent(q),120000); if(!res.ok) throw 0;
-      const j=await res.json(), geo={}, rels=[];
+  for(const u of [0]){
+    try{ const j=await ovQ(q,120000), geo={}, rels=[];
       for(const el of j.elements||[]) if(el.type==='way'&&el.geometry) geo[el.id]=el.geometry.map(g=>[+g.lat.toFixed(6),+g.lon.toFixed(6)]);
       for(const el of j.elements||[]){ if(el.type!=='relation') continue; const tg=el.tags||{};
         const ls=(el.members||[]).filter(m=>m.type==='way'&&geo[m.ref]).map(m=>geo[m.ref]); if(!ls.length) continue;

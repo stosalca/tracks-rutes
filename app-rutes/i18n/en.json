@@ -490,7 +490,13 @@
 "Punts sense cobertura: {}. Abans d'entrar-hi, avisa el contacte extern i acorda l'hora de tornada.": "Points without coverage: {}. Before going in, tell your external contact and agree a return time.",
 "Toca el mapa per afegir punts: amb «Seguir els camins», l'app va pel camí d'OpenStreetMap més directe (corriols en vermell, pistes en marró). Arrossega per moure't i pessiga o fes servir + i − per ampliar. En desar, l'app recalcula alçades, desnivells, hores i punts de pas; els plans B i A+ es tornen a lligar al pla A. Cal connexió per carregar els camins i el model del terreny.": "Tap the map to add points: with «Follow the paths», the app follows the most direct OpenStreetMap path (footpaths in red, tracks in brown). Drag to move and pinch or use + and − to zoom. When saving, the app recalculates heights, ascent, times and waypoints; plan B and A+ are re-linked to plan A. A connection is needed to load the paths and the terrain model.",
 "· pas previst {} · per arribar a {} abans de les {}, cal agafar-lo abans de les": "· planned passing {} · to reach {} before {}, take it before",
-", els trams sense cobertura. Punts verds amb cobertura, vermells sense. Calculat el {}": ", the sections without coverage. Green points with coverage, red without. Calculated on {}"
+", els trams sense cobertura. Punts verds amb cobertura, vermells sense. Calculat el {}": ", the sections without coverage. Green points with coverage, red without. Calculated on {}",
+"Buscant info ({} de {})…": "Searching info ({} of {})…",
+"Buscant al web amb Claude ({}-{} de {})…": "Searching the web with Claude ({}-{} of {})…",
+"Fet: info trobada per a {} de {} punts (Viquipèdia, Viquiviatges i OpenStreetMap). Revisa-la abans d'explicar-la.": "Done: info found for {} of {} points (Wikipedia, Wikivoyage and OpenStreetMap). Check it before explaining it.",
+"No he trobat info a prop d'aquests punts. Torna-ho a provar més tard o escriu les teves notes.": "No info found near these points. Try again later or write your own notes.",
+"Omplert automàticament amb OpenStreetMap. Revisa-ho i retoca-ho si cal. (El servidor de cims i espais protegits no ha respost: torna a tocar el botó més tard per completar-ho.)": "Filled in automatically with OpenStreetMap. Check it and adjust if needed. (The peaks and protected areas server did not respond: tap the button again later to complete it.)",
+"Overpass no respon; busco què hi ha cap al {} amb Nominatim…": "Overpass is not responding; looking for what lies to the {} with Nominatim…"
 },
 "glossari": {
 "obaga": "shady side",

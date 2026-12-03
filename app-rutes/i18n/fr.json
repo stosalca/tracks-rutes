@@ -490,7 +490,13 @@
 "Punts sense cobertura: {}. Abans d'entrar-hi, avisa el contacte extern i acorda l'hora de tornada.": "Points sans couverture : {}. Avant d'y entrer, préviens le contact externe et convenez de l'heure de retour.",
 "Toca el mapa per afegir punts: amb «Seguir els camins», l'app va pel camí d'OpenStreetMap més directe (corriols en vermell, pistes en marró). Arrossega per moure't i pessiga o fes servir + i − per ampliar. En desar, l'app recalcula alçades, desnivells, hores i punts de pas; els plans B i A+ es tornen a lligar al pla A. Cal connexió per carregar els camins i el model del terreny.": "Touche la carte pour ajouter des points : avec « Suivre les chemins », l'app suit le chemin OpenStreetMap le plus direct (sentiers en rouge, pistes en marron). Fais glisser pour te déplacer et pince ou utilise + et − pour zoomer. À l'enregistrement, l'app recalcule altitudes, dénivelés, horaires et points de passage ; les plans B et A+ sont reliés de nouveau au plan A. Il faut une connexion pour charger les chemins et le modèle de terrain.",
 "· pas previst {} · per arribar a {} abans de les {}, cal agafar-lo abans de les": "· passage prévu {} · pour arriver à {} avant {}, il faut le prendre avant",
-", els trams sense cobertura. Punts verds amb cobertura, vermells sense. Calculat el {}": ", les tronçons sans couverture. Points verts avec couverture, rouges sans. Calculé le {}"
+", els trams sense cobertura. Punts verds amb cobertura, vermells sense. Calculat el {}": ", les tronçons sans couverture. Points verts avec couverture, rouges sans. Calculé le {}",
+"Buscant info ({} de {})…": "Recherche d'infos ({} sur {})…",
+"Buscant al web amb Claude ({}-{} de {})…": "Recherche sur le web avec Claude ({}-{} sur {})…",
+"Fet: info trobada per a {} de {} punts (Viquipèdia, Viquiviatges i OpenStreetMap). Revisa-la abans d'explicar-la.": "Terminé : infos trouvées pour {} points sur {} (Wikipédia, Wikivoyage et OpenStreetMap). Vérifie-les avant de les expliquer.",
+"No he trobat info a prop d'aquests punts. Torna-ho a provar més tard o escriu les teves notes.": "Aucune info trouvée près de ces points. Réessaie plus tard ou écris tes notes.",
+"Omplert automàticament amb OpenStreetMap. Revisa-ho i retoca-ho si cal. (El servidor de cims i espais protegits no ha respost: torna a tocar el botó més tard per completar-ho.)": "Rempli automatiquement avec OpenStreetMap. Vérifie et retouche si besoin. (Le serveur des sommets et espaces protégés n'a pas répondu : touche à nouveau le bouton plus tard pour compléter.)",
+"Overpass no respon; busco què hi ha cap al {} amb Nominatim…": "Overpass ne répond pas ; je cherche ce qu'il y a vers le {} avec Nominatim…"
 },
 "glossari": {
 "obaga": "ubac",
