@@ -601,7 +601,8 @@ Punts (JSON): ${JSON.stringify(llista)}
 Respon NOMÉS amb un JSON així: {"<id>":{"resum":"...","fonts":[{"t":"títol curt","u":"https://..."}]}}`; }
 async function npBusca(pts){ const lg=t=>{ $('np-log').textContent=t; }; if(!navigator.onLine) throw new Error('cal connexió');
   const o=npLlegeix(), P=paisRuta(), zona=RUTA.nom+(P.id!=='mon'?' ('+P.nom+')':'');
-  if(window.teClauIA&&teClauIA()){
+  let avisIA='';
+  if(window.teClauIA&&teClauIA()) try{
     for(let i=0;i<pts.length;i+=6){ const tr=pts.slice(i,i+6); lg(`Buscant al web (${i+1}-${i+tr.length} de ${pts.length})…`);
       const llista=tr.map(p=>({id:p.id,nom:p.n,lat:+p.ll[0].toFixed(5),lon:+p.ll[1].toFixed(5),alcada:Math.round(p.ll[2]||0)}));
       const prompt=npPrompt(zona,llista);
@@ -610,14 +611,24 @@ async function npBusca(pts){ const lg=t=>{ $('np-log').textContent=t; }; if(!nav
       tr.forEach(p=>{ const x=r[p.id]; if(!x) return; o[p.id]=o[p.id]||{}; o[p.id].web={resum:x.resum,fonts:(x.fonts||[]).filter(f=>/^https?:/.test(f.u||'')),via:'Cerca al web amb Claude',ts:Date.now()}; });
       npDesa(o); }
     lg('Fet. Revisa els resums abans d\'explicar-los.'); return; }
+  catch(e){ avisIA='Claude no ha pogut fer la cerca ('+e.message.split('.')[0]+'), així que l\'he feta sense Claude. '; lg(avisIA); }
   // sense clau: Viquipèdia (català, castellà, anglès i l'idioma del país) i Wikidata
   const idiomes=[...new Set(['ca','es','en',({fr:'fr',ch:'de',at:'de',de:'de',it:'it',si:'sl',pt:'pt',no:'no',gr:'el',tr:'tr'})[P.id]].filter(Boolean))];
-  for(const [n,p] of pts.entries()){ lg(`Buscant info (${n+1} de ${pts.length})…`); const trob=[];
+  // descripcions i patrimoni d'OpenStreetMap a tocar de cada punt (una sola consulta)
+  let osm=[]; try{ const q='[out:json][timeout:25];('+pts.map(p=>`nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["description"];nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["heritage"];nwr(around:250,${p.ll[0]},${p.ll[1]})["name"]["historic"];`).join('')+');out center tags;';
+    const oj=await Promise.any(OVERPASS.map(u=>fetchT(u+'?data='+encodeURIComponent(q),30000).then(r=>{ if(!r.ok) throw 0; return r.json(); }))); osm=(oj.elements||[]).map(e=>({t:e.tags||{},ll:e.lat!=null?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null})).filter(e=>e.ll); }catch(e){}
+  for(const [n,p] of pts.entries()){ lg(avisIA+`Buscant info (${n+1} de ${pts.length})…`); const trob=[];
+    for(const l of ['ca','es','en']){ try{ const g=await (await fT(`https://${l}.wikivoyage.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.ll[0]}|${p.ll[1]}&ggsradius=1000&ggslimit=1&prop=extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`,10000)).json();
+      Object.values(g.query&&g.query.pages||{}).forEach(a=>{ if(a.extract&&a.extract.length>40) trob.push({t:a.title,x:a.extract.trim(),u:a.fullurl,d:900,l:l+' · Viquiviatges',vg:1}); }); if(trob.some(x=>x.vg)) break; }catch(e){} }
+    osm.filter(e=>hav([p.ll[0],p.ll[1]],e.ll)<250).slice(0,2).forEach(e=>{ const tg=e.t, nm=tg['name:ca']||tg.name, ds=tg['description:ca']||tg.description||'';
+      const HIST={farm:'mas antic',castle:'castell',ruins:'ruïnes',wayside_cross:'creu de terme',wayside_shrine:'capelleta',monument:'monument',memorial:'memorial',archaeological_site:'jaciment arqueològic',building:'edifici històric',tower:'torre',church:'església',chapel:'capella',monastery:'monestir',bridge:'pont antic',mine:'mina antiga',kiln:'forn antic',charcoal_pile:'sitja de carboners',lime_kiln:'forn de calç',boundary_stone:'fita'};
+      const tip=tg.historic?(HIST[tg.historic]||'element històric'):tg.heritage?'patrimoni protegit':''; const x=[ds,tip].filter(Boolean).join(' · ');
+      if(x&&!trob.some(t=>t.t===nm)) trob.push({t:nm,x:x.endsWith('.')?x:x+'.',u:`https://www.openstreetmap.org/?mlat=${e.ll[0]}&mlon=${e.ll[1]}#map=18/${e.ll[0]}/${e.ll[1]}`,d:hav([p.ll[0],p.ll[1]],e.ll),l:'OpenStreetMap',osm:1}); });
     for(const l of idiomes){ try{ const g=await (await fT(`https://${l}.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.ll[0]}|${p.ll[1]}&ggsradius=1500&ggslimit=3&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`,12000)).json();
       Object.values(g.query&&g.query.pages||{}).forEach(a=>{ if(a.extract&&!trob.some(t=>t.t===a.title)) trob.push({t:a.title,x:a.extract.trim(),u:a.fullurl,d:a.coordinates?hav([p.ll[0],p.ll[1]],[a.coordinates[0].lat,a.coordinates[0].lon]):9e9,l}); }); }catch(e){} }
-    trob.sort((a,b)=>a.d-b.d); const sel=trob.slice(0,2);
-    if(sel.length){ o[p.id]=o[p.id]||{}; o[p.id].web={resum:sel.map(a=>`${a.t}: ${a.x}`).join(' '),fonts:sel.map(a=>({t:'Viquipèdia ('+a.l+') · '+a.t,u:a.u})),via:'Viquipèdia (sense clau de Claude no puc buscar a tot el web)',ts:Date.now()}; } }
-  npDesa(o); lg('Fet. Amb una clau de Claude (pestanya Rutes) buscaria a tot el web, no només a la Viquipèdia.'); }
+    trob.sort((a,b)=>a.d-b.d); const sel=trob.filter(x=>!x.vg).slice(0,2).concat(trob.filter(x=>x.vg).slice(0,1));
+    if(sel.length){ o[p.id]=o[p.id]||{}; o[p.id].web={resum:sel.map(a=>`${a.t}: ${a.x}`).join(' '),fonts:sel.map(a=>({t:(a.osm||a.vg?a.l:'Viquipèdia ('+a.l+')')+' · '+a.t,u:a.u})),via:'Viquipèdia, Viquiviatges i OpenStreetMap (cerca automàtica sense Claude)',ts:Date.now()}; } }
+  npDesa(o); lg(avisIA+'Fet amb Viquipèdia, Viquiviatges i OpenStreetMap. Amb una clau de Claude amb saldo buscaria a tot el web.'); }
 // sense clau d'API: amb el xat de Claude (pla Pro/Max) copiant i enganxant
 $('np-xat').onclick=async()=>{ const P=paisRuta(), zona=RUTA.nom+(P.id!=='mon'?' ('+P.nom+')':'');
   const llista=npPunts().map(p=>({id:p.id,nom:p.n,lat:+p.ll[0].toFixed(5),lon:+p.ll[1].toFixed(5),alcada:Math.round(p.ll[2]||0)}));

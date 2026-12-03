@@ -1,4 +1,4 @@
-const CACHE='petjada-rutes-v102';
+const CACHE='petjada-rutes-v103';
 const RADAR='petjada-rutes-radar-v1';
 const TILES='petjada-rutes-mapes-v1';
 const FILES=['./','index.html','i18n.js','i18n/es.json','i18n/en.json','i18n/fr.json','i18n/it.json','core.js','app.js','activitat.js','fitxes.js','editor.js','vendor/pdf-lib.min.js','manifest.webmanifest','icon-192.png','icon-512.png'];
