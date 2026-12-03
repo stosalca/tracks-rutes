@@ -40,7 +40,7 @@ ${arees.map(([k,l])=>`<label class="camp">${l}<textarea id="fx-${k}" rows="${k==
 // pestanya pròpia «📄 Fitxes»
 const vfit=document.createElement('main'); vfit.id='vfit'; vfit.hidden=true; document.body.insertBefore(vfit,lib); vfit.appendChild(sec);
 { const nav=document.querySelector('nav.vistes'), bl=nav&&nav.querySelector('button[data-v="vlib"]');
-  if(nav&&!nav.querySelector('[data-v="vfit"]')){ const b=document.createElement('button'); b.dataset.v='vfit'; b.innerHTML='<b>📄</b>Fitxes'; nav.insertBefore(b,bl);
+  if(nav&&!nav.querySelector('[data-v="vfit"]')){ const b=document.createElement('button'); b.dataset.v='vfit'; b.innerHTML='<b>📄</b>Fitxes'; nav.insertBefore(b,bl?bl.nextSibling:null);
     b.onclick=()=>{ mostraVista('vfit'); const e=document.getElementById('vedit'); if(e) e.hidden=true; }; } }
 
 // punts destacats de la fitxa del client: per defecte inici, punt més alt i final; el nom es pot reescriure (p. ex. P17_Cim del Paller)
