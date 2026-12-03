@@ -81,26 +81,40 @@ function pintaTrobLL(){ const o=fx(), el=$('fx-park-sel'); if(!o.trobLL){ el.inn
 pintaTrobLL();
 $('fx-park').onclick=async()=>{ const b=$('fx-park'), ll=$('fx-park-ll'), ini=RUTES[DIES[0]].pts[0], la=ini[0], lo=ini[1]; b.disabled=true; ll.innerHTML=`<p class="nota">${T('Buscant aparcaments…')}</p>`;
   const tipus={surface:'a l\'aire lliure',underground:'soterrani','multi-storey':'en altura',street_side:'al costat de la via',lane:'a la vora de la carretera',layby:'apartador'};
-  let L=[];
-  try{ const j=await ovQ(`[out:json][timeout:20];nwr["amenity"="parking"](around:3000,${la},${lo});out center tags;`,25000);
-    L=(j.elements||[]).map(e=>{ const tg=e.tags||{}, p=e.lat!=null?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null; return p&&{ll:p,nom:tg['name:'+(window.LANG||'ca')]||tg.name||'',cap:tg.capacity||'',fee:tg.fee||'',acc:tg.access||'',tip:tg.parking||'',d:hav([la,lo],p)}; })
-      .filter(x=>x&&!/^(private|no|customers|permit|delivery)$/.test(x.acc)); }catch(e){}
+  const lg=window.LANG||'ca', pos=e=>e.lat!=null?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;
+  let L=[], NEG=[];
+  // aparcaments (també els de clients, per marcar-los) i negocis del voltant (restaurants, bars, hotels, botigues) per saber de qui és cada aparcament
+  try{ const j=await ovQ(`[out:json][timeout:25];(nwr["amenity"="parking"](around:3000,${la},${lo});nwr["name"]["amenity"~"^(restaurant|bar|cafe|pub|fast_food)$"](around:3100,${la},${lo});nwr["name"]["tourism"~"^(hotel|guest_house|hostel|motel|camp_site|alpine_hut)$"](around:3100,${la},${lo});nwr["name"]["shop"](around:3100,${la},${lo}););out center tags;`,30000);
+    (j.elements||[]).forEach(e=>{ const tg=e.tags||{}, p=pos(e); if(!p) return;
+      if(tg.amenity==='parking') L.push({ll:p,nom:tg['name:'+lg]||tg.name||'',cap:tg.capacity||'',fee:tg.fee||'',acc:tg.access||'',tip:tg.parking||'',op:tg.operator||'',d:hav([la,lo],p)});
+      else NEG.push({ll:p,nom:tg.name}); }); }catch(e){}
   // si Overpass no respon: Nominatim (dues maneres de preguntar) i Photon
-  const dl=0.03, vb=`${lo-dl*1.4},${la+dl},${lo+dl*1.4},${la-dl}`, lg=window.LANG||'ca';
-  for(const u of [`https://nominatim.openstreetmap.org/search?format=jsonv2&q=%5Bparking%5D&viewbox=${vb}&bounded=1&limit=20&extratags=1&accept-language=${lg}`,`https://nominatim.openstreetmap.org/search?format=jsonv2&amenity=parking&viewbox=${vb}&bounded=1&limit=20&extratags=1&accept-language=${lg}`]){ if(L.length) break;
-    try{ const r=await fetchT(u,15000); if(!r.ok) continue; L=((await r.json())||[]).filter(x=>!x.type||x.type==='parking'||x.category==='amenity').map(x=>({ll:[+x.lat,+x.lon],nom:x.name||'',cap:(x.extratags||{}).capacity||'',fee:(x.extratags||{}).fee||'',tip:(x.extratags||{}).parking||'',d:hav([la,lo],[+x.lat,+x.lon])})).filter(x=>x.d<3000); }catch(e){} }
+  const dl=0.03, vb=`${lo-dl*1.4},${la+dl},${lo+dl*1.4},${la-dl}`;
+  for(const u of [`https://nominatim.openstreetmap.org/search?format=jsonv2&q=%5Bparking%5D&viewbox=${vb}&bounded=1&limit=25&extratags=1&accept-language=${lg}`,`https://nominatim.openstreetmap.org/search?format=jsonv2&amenity=parking&viewbox=${vb}&bounded=1&limit=25&extratags=1&accept-language=${lg}`]){ if(L.length) break;
+    try{ const r=await fetchT(u,15000); if(!r.ok) continue; L=((await r.json())||[]).filter(x=>!x.type||x.type==='parking'||x.category==='amenity').map(x=>{ const et=x.extratags||{}; return {ll:[+x.lat,+x.lon],nom:x.name||'',cap:et.capacity||'',fee:et.fee||'',acc:et.access||'',tip:et.parking||'',op:et.operator||'',d:hav([la,lo],[+x.lat,+x.lon])}; }).filter(x=>x.d<3000); }catch(e){} }
   if(!L.length) try{ const r=await fetchT(`https://photon.komoot.io/api/?q=parking&lat=${la}&lon=${lo}&osm_tag=amenity:parking&limit=15`,15000);
-    L=(((await r.json())||{}).features||[]).map(f=>({ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],nom:(f.properties||{}).name||'',cap:'',fee:'',tip:'',d:hav([la,lo],[f.geometry.coordinates[1],f.geometry.coordinates[0]])})).filter(x=>x.d<3000); }catch(e){}
+    L=(((await r.json())||{}).features||[]).map(f=>({ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],nom:(f.properties||{}).name||'',cap:'',fee:'',acc:'',tip:'',op:'',d:hav([la,lo],[f.geometry.coordinates[1],f.geometry.coordinates[0]])})).filter(x=>x.d<3000); }catch(e){}
   const gmP=`<p class="nota"><a href="https://www.google.com/maps/search/${encodeURIComponent(T('aparcament'))}/@${la.toFixed(5)},${lo.toFixed(5)},15z" target="_blank" rel="noopener">${T('🔎 Buscar aparcaments a Google Maps al voltant de l\'inici')}</a></p>`;
-  // els més propers; si n'hi ha dos de quasi enganxats, només un
-  L.sort((a,b)=>a.d-b.d); const S=[]; L.forEach(x=>{ if(S.length<6&&!S.some(y=>hav(y.ll,x.ll)<60)) S.push(x); });
+  // fora els privats; els de clients (accés de clients, nom o negoci al costat) es mostren però marcats i darrere
+  L=L.filter(x=>!/^(private|no|permit|delivery|residents|employees|staff)$/.test(x.acc));
+  const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(parking|aparcamiento|aparcament|park|aparcamento|parcheggio|estacionamiento|de|del|la|el|les|los|l|d)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+  const RXN=/(restaurant|restaurante|ristorante|bar\b|cafe|cafeteria|hotel|hostal|hostel|mes[oó]n|venta\b|asador|bodega|pizzeria|camping|mercadona|lidl|aldi|carrefour|dia\b|eroski|consum|bonpreu|caprabo|supermerc|gasolinera|benzinera|casa\s)/i;
+  const RXP=/(ayuntamiento|ajuntament|municipal|parque nacional|parc natural|parque natural|parc nacional|comunidad|generalitat|diputaci|consell|cabildo|p[uú]blic|gratuit)/i;
+  L.forEach(x=>{ const nn=norm(x.nom), neg=NEG.find(n=>hav(n.ll,x.ll)<70&&(nn&&norm(n.nom)&&(nn.includes(norm(n.nom))||norm(n.nom).includes(nn))))||(!x.nom?NEG.find(n=>hav(n.ll,x.ll)<35):null);
+    x.cli=x.acc==='customers'||(!!x.nom&&RXN.test(x.nom)&&!RXP.test(x.nom+' '+x.op))||!!neg; x.negoci=neg?neg.nom:'';
+    x.pub=!x.cli&&(/^(yes|public|permissive)$/.test(x.acc)||RXP.test(x.op+' '+x.nom)||x.fee==='no');
+    x.rank=x.d+(x.cli?500:0)-(x.pub?60:0)-(x.nom&&!x.cli?30:0)-((+x.cap||0)>=40?40:0); });
+  // ordre: els públics i més propers primer; només es fusionen duplicats (mateix nom o un sense nom enganxat a un altre)
+  L.sort((a,b)=>a.rank-b.rank); const S=[];
+  L.forEach(x=>{ if(S.length>=8) return; const dup=S.some(y=>(x.nom&&y.nom&&norm(x.nom)===norm(y.nom)&&hav(x.ll,y.ll)<200)||(!x.nom&&hav(x.ll,y.ll)<40)); if(!dup) S.push(x); });
   if(!S.length){ ll.innerHTML=`<p class="nota">${T('No he trobat aparcaments a menys de 3 km de l\'inici a OpenStreetMap. Escriu el punt de trobada a mà.')}</p>`+gmP; b.disabled=false; return; }
   // als que no tenen nom, el carrer o el lloc on són (Nominatim, una consulta per segon)
-  for(const x of S.filter(x=>!x.nom).slice(0,4)){ try{ const r=await (await fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&accept-language=${window.LANG||'ca'}&lat=${x.ll[0]}&lon=${x.ll[1]}`,10000)).json(); const a=r.address||{};
+  for(const x of S.filter(x=>!x.nom).slice(0,4)){ try{ const r=await (await fetchT(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&accept-language=${lg}&lat=${x.ll[0]}&lon=${x.ll[1]}`,10000)).json(); const a=r.address||{};
       x.lloc=[a.road||a.pedestrian||a.track||a.hamlet||a.neighbourhood||'',a.village||a.town||a.city||a.municipality||''].filter(Boolean).join(', '); }catch(e){} await new Promise(z=>setTimeout(z,1100)); }
   const dist=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
   const nomP=x=>(x.nom||T('Aparcament'))+(x.lloc?' ('+x.lloc+')':'');
-  ll.innerHTML=`<p class="nota">${T('Aparcaments d\'OpenStreetMap més propers a l\'inici. Toca\'n un per posar-lo com a punt de trobada (comprova\'l al reconeixement):')}</p>`+S.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><button class="btn s" data-i="${i}" style="flex:1;text-align:left;margin:0"><b data-noi18n>🅿️ ${esc(nomP(x))}</b><br><small>${Tf('a {} de l\'inici',dist(x.d))}${x.cap?' · '+Tf('{} places',esc(x.cap)):''}${x.fee==='yes'?' · '+T('de pagament'):x.fee==='no'?' · '+T('gratuït'):''}${tipus[x.tip]?' · '+T(tipus[x.tip]):''}</small></button><a class="btn s" href="${gm(x.ll)}" target="_blank" rel="noopener" style="flex:none;margin:0;text-decoration:none">${T('Mapa')}</a></div>`).join('')+gmP;
+  const etq=x=>x.cli?`<span style="color:#a05a00">🍽️ ${x.negoci?Tf('probablement només per a clients de {}',esc(x.negoci)):T('probablement només per a clients')}</span>`:x.pub?`<span style="color:#2e7d32">✅ ${T('públic')}</span>`:'';
+  ll.innerHTML=`<p class="nota">${T('Aparcaments d\'OpenStreetMap a prop de l\'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca\'n un per posar-lo com a punt de trobada (comprova\'l al reconeixement):')}</p>`+S.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><button class="btn s" data-i="${i}" style="flex:1;text-align:left;margin:0"><b data-noi18n>🅿️ ${esc(nomP(x))}</b><br><small>${Tf('a {} de l\'inici',dist(x.d))}${x.cap?' · '+Tf('{} places',esc(x.cap)):''}${x.fee==='yes'?' · '+T('de pagament'):x.fee==='no'?' · '+T('gratuït'):''}${tipus[x.tip]?' · '+T(tipus[x.tip]):''}${etq(x)?' · '+etq(x):''}</small></button><a class="btn s" href="${gm(x.ll)}" target="_blank" rel="noopener" style="flex:none;margin:0;text-decoration:none">${T('Mapa')}</a></div>`).join('')+gmP;
   ll.querySelectorAll('button[data-i]').forEach(bt=>bt.onclick=()=>{ const x=S[+bt.dataset.i]; $('fx-trobada').value=nomP(x); RUTA.fitxa=Object.assign(llegeixF(),{trobLL:[+x.ll[0].toFixed(6),+x.ll[1].toFixed(6)]}); desaF(); pintaTrobLL(); ll.innerHTML=''; $('fx-log').textContent=T('Punt de trobada posat. A la fitxa del client l\'enllaç del mapa portarà a l\'aparcament.'); });
   b.disabled=false; };
 

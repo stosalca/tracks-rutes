@@ -686,7 +686,11 @@
 "{} · {}": "{} · {}",
 "Desviament al {} des de {}": "Desvío al {} desde {}",
 "aparcament": "aparcamiento",
-"🔎 Buscar aparcaments a Google Maps al voltant de l'inici": "🔎 Buscar aparcamientos en Google Maps alrededor del inicio"
+"🔎 Buscar aparcaments a Google Maps al voltant de l'inici": "🔎 Buscar aparcamientos en Google Maps alrededor del inicio",
+"probablement només per a clients de {}": "probablemente solo para clientes de {}",
+"probablement només per a clients": "probablemente solo para clientes",
+"públic": "público",
+"Aparcaments d'OpenStreetMap a prop de l'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca'n un per posar-lo com a punt de trobada (comprova'l al reconeixement):": "Aparcamientos de OpenStreetMap cerca del inicio: primero los públicos y los más cercanos; los de restaurantes, hoteles o tiendas, al final. Toca uno para ponerlo como punto de encuentro (compruébalo en el reconocimiento):"
 },
 "glossari": {
 "obaga": "umbría",

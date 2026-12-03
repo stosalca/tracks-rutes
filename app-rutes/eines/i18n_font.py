@@ -764,6 +764,10 @@ FULL = [
 ("Desviament al {} des de {}", "Desvío al {} desde {}", "Detour to {} from {}", "Détour vers {} depuis {}", "Deviazione al {} da {}"),
 ("aparcament", "aparcamiento", "car park", "parking", "parcheggio"),
 ("🔎 Buscar aparcaments a Google Maps al voltant de l'inici", "🔎 Buscar aparcamientos en Google Maps alrededor del inicio", "🔎 Search car parks on Google Maps around the start", "🔎 Chercher des parkings sur Google Maps autour du départ", "🔎 Cerca parcheggi su Google Maps intorno alla partenza"),
+("probablement només per a clients de {}", "probablemente solo para clientes de {}", "probably for {} customers only", "probablement réservé aux clients de {}", "probabilmente solo per i clienti di {}"),
+("probablement només per a clients", "probablemente solo para clientes", "probably for customers only", "probablement réservé aux clients", "probabilmente solo per i clienti"),
+("públic", "público", "public", "public", "pubblico"),
+("Aparcaments d'OpenStreetMap a prop de l'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca'n un per posar-lo com a punt de trobada (comprova'l al reconeixement):", "Aparcamientos de OpenStreetMap cerca del inicio: primero los públicos y los más cercanos; los de restaurantes, hoteles o tiendas, al final. Toca uno para ponerlo como punto de encuentro (compruébalo en el reconocimiento):", "OpenStreetMap car parks near the start: public and closest first; those of restaurants, hotels or shops at the end. Tap one to set it as the meeting point (check it on the recce):", "Parkings OpenStreetMap près du départ : d'abord les publics et les plus proches ; ceux des restaurants, hôtels ou commerces à la fin. Touches-en un pour en faire le point de rendez-vous (vérifie-le lors du repérage) :", "Parcheggi di OpenStreetMap vicino alla partenza: prima i pubblici e i più vicini; quelli di ristoranti, hotel o negozi in fondo. Toccane uno per impostarlo come punto d'incontro (controllalo al sopralluogo):"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
