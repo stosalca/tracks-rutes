@@ -690,7 +690,12 @@
 "probablement només per a clients de {}": "probablement réservé aux clients de {}",
 "probablement només per a clients": "probablement réservé aux clients",
 "públic": "public",
-"Aparcaments d'OpenStreetMap a prop de l'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca'n un per posar-lo com a punt de trobada (comprova'l al reconeixement):": "Parkings OpenStreetMap près du départ : d'abord les publics et les plus proches ; ceux des restaurants, hôtels ou commerces à la fin. Touches-en un pour en faire le point de rendez-vous (vérifie-le lors du repérage) :"
+"Aparcaments d'OpenStreetMap a prop de l'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca'n un per posar-lo com a punt de trobada (comprova'l al reconeixement):": "Parkings OpenStreetMap près du départ : d'abord les publics et les plus proches ; ceux des restaurants, hôtels ou commerces à la fin. Touches-en un pour en faire le point de rendez-vous (vérifie-le lors du repérage) :",
+"Enllaç del punt de trobada (Google Maps)": "Lien du point de rendez-vous (Google Maps)",
+"Si la foto no hi cap sencera, què es manté": "Si la photo ne tient pas entière, ce qu'on garde",
+"La part de dalt": "Le haut",
+"El mig": "Le milieu",
+"La part de baix": "Le bas"
 },
 "glossari": {
 "obaga": "ubac",

@@ -7,6 +7,7 @@ const T=s=>(window.t?window.t(s):s), TX=s=>(window.tx?window.tx(s):s);
 const Tf=(s,...a)=>{ let i=0; return T(s).replace(/\{\}/g,()=>{ const v=a[i++]; return v==null?'':v; }); };
 const LC=window.LOC||'ca-ES', N=s=>'<span data-noi18n>'+esc(s)+'</span>', NT=h=>'<span data-noi18n>'+h+'</span>';
 const gm=p=>`https://www.google.com/maps?q=${(+p[0]).toFixed(5)},${(+p[1]).toFixed(5)}`;
+const trobU=(o,ini)=>/^https?:\/\//.test(String(o.troburl||'').trim())?String(o.troburl).trim():gm(o.trobLL||ini);
 const F0={empresa:'Petjada',guia:(window.CONF&&CONF.guiaNom)||'',gtel:(window.CONF&&CONF.guiaTel)||'',titulacio:'Guia de muntanya',persones:6,preu:50,iva:true,ivaPct:21,
   trobada:'',htrobada:'',nivell:'',
   puntual:'Si us plau, sigueu puntuals a l\'hora de trobada: l\'aparcament s\'omple de seguida (sobretot els caps de setmana) i, si arribeu tard, potser haureu d\'aparcar lluny. Recomanem arribar-hi 10–15 minuts abans. Si us endarreriu, truqueu al guia.',
@@ -21,7 +22,7 @@ if(DIES.length>1) F0.material+='\nFrontal amb piles';
 const fx=()=>{ const o=Object.assign({},F0,RUTA.fitxa||{}); if(DIES.length<2) o.material=String(o.material||'').split('\n').filter(l=>!/^\s*(frontal amb piles|frontal con pilas|headlamp with spare batteries|lampe frontale avec piles|frontale con pile)\s*$/i.test(l)).join('\n');
   ['puntual','inclou','noinclou','material','menjar','condicions','grup','titulacio'].forEach(k=>{ if(typeof o[k]==='string') o[k]=o[k].split('\n').map(l=>TX(l)).join('\n'); }); return o; };
 const camps=[['empresa','Empresa'],['guia','Guia'],['gtel','Telèfon del guia'],['titulacio','Titulació'],['persones','Persones','number'],['preu','Preu per persona (€)','number'],
-  ['trobada','Punt de trobada'],['htrobada','Hora de trobada','time'],['nivell','Nivell (buit = automàtic)']];
+  ['trobada','Punt de trobada'],['troburl','Enllaç del punt de trobada (Google Maps)','url'],['htrobada','Hora de trobada','time'],['nivell','Nivell (buit = automàtic)']];
 const arees=[['puntual','Avís de puntualitat (surt destacat a la fitxa del client)'],['inclou','Inclou'],['noinclou','No inclou'],['material','Material personal'],['menjar','Menjar i aigua'],['condicions','Condicions i cancel·lació'],
   ['c1','Pla C1 · alternativa si no es pot fer la ruta (on, horaris, telèfons, reserves, logística)'],['c2','Pla C2 · segona alternativa'],['notes','Notes per al guia (només a la fitxa tècnica)'],['grup','Material de grup del guia']];
 
@@ -32,7 +33,7 @@ sec.innerHTML=`<h2>Fitxes de la ruta activa <b data-noi18n>${esc(RUTA.nom)}</b><
 ${camps.map(([k,l,t])=>`<label class="camp">${l}<input id="fx-${k}" ${t?`type="${t}"`:''} ${t==='number'?'min="0" step="any"':''}></label>`).join('')}
 <div class="camp" style="margin:8px 0 4px">Imatge de capçalera de la fitxa del client <span class="nota">(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)</span></div>
 <div id="fx-img-sel" class="nota"></div>
-<label class="camp">Part de la foto que es veu a la capçalera <select id="fx-imgPos"><option value="mig">Mig</option><option value="dalt">Dalt</option><option value="baix">Baix</option></select></label>
+<label class="camp">Si la foto no hi cap sencera, què es manté <select id="fx-imgPos"><option value="dalt">La part de dalt</option><option value="mig">El mig</option><option value="baix">La part de baix</option></select></label>
 <div class="botons"><button class="btn s" id="fx-img-bus">Buscar fotos de la zona</button><label class="btn s" style="text-align:center;cursor:pointer">Pujar una foto meva<input type="file" id="fx-img-up" accept="image/*" hidden></label><button class="btn s" id="fx-img-x">Sense imatge</button></div>
 <div id="fx-img-ll" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0"></div>
 <div id="fx-dest"></div>
@@ -59,9 +60,9 @@ function pintaDest(){ const D=(RUTA.fitxa&&RUTA.fitxa.dest)||destDefecte();
       return `<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" class="fxd-c" data-dk="${k}" data-wk="${esc(w.k)}" ${on?'checked':''} style="width:20px;height:20px;flex:none">
         <input class="fxd-t" data-dk="${k}" data-wk="${esc(w.k)}" value="${esc(on?D[k][w.k]:nomDest(w))}" data-noi18n style="flex:1;min-width:0;padding:6px;border:1px solid #d9d3c6;border-radius:8px;font:inherit"><small class="nota" style="flex:none">${Math.round(RUTES[k].pts[w.i][2])} m</small></div>`; }).join('')).join(''); }
 function llegeixDest(){ const o={}; document.querySelectorAll('#fx-dest .fxd-c').forEach(c=>{ const k=c.dataset.dk; o[k]=o[k]||{}; if(c.checked){ const t=document.querySelector(`#fx-dest .fxd-t[data-dk="${k}"][data-wk="${window.CSS.escape(c.dataset.wk)}"]`); o[k][c.dataset.wk]=(t&&t.value.trim())||c.dataset.wk; } }); return o; }
-const llegeixF=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>{ const e=$('fx-'+k); o[k]=e.type==='number'?(+e.value||0):e.value; }); o.iva=$('fx-iva').checked; o.ivaPct=+$('fx-ivaPct').value||0; o.imgPos=$('fx-imgPos').value||'mig'; if($('fx-dest').children.length) o.dest=llegeixDest(); return o; };
+const llegeixF=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>{ const e=$('fx-'+k); o[k]=e.type==='number'?(+e.value||0):e.value; }); o.iva=$('fx-iva').checked; o.ivaPct=+$('fx-ivaPct').value||0; o.imgPos2=$('fx-imgPos').value||'dalt'; if($('fx-dest').children.length) o.dest=llegeixDest(); return o; };
 const desaF=()=>{ RUTA.fitxa=llegeixF(); try{ const r=carregaRutaG(RUTA.id); if(r){ r.fitxa=RUTA.fitxa; desaRutaG(r); } }catch(e){} total(); };
-const omple=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>$('fx-'+k).value=o[k]??''); $('fx-iva').checked=!!o.iva; $('fx-ivaPct').value=o.ivaPct; $('fx-imgPos').value=o.imgPos||'mig'; pintaDest(); total(); };
+const omple=()=>{ const o=fx(); camps.concat(arees).forEach(([k])=>$('fx-'+k).value=o[k]??''); $('fx-iva').checked=!!o.iva; $('fx-ivaPct').value=o.ivaPct; $('fx-imgPos').value=o.imgPos2||'dalt'; pintaDest(); total(); };
 const eur=x=>x.toLocaleString(LC,{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 function preus(o){ const tot=o.preu*o.persones, b=o.iva?tot/(1+o.ivaPct/100):tot, iv=o.iva?tot-b:tot*o.ivaPct/100;
   return {tot:o.iva?tot:tot+iv,base:b,iv,pp:o.iva?o.preu:o.preu*(1+o.ivaPct/100)}; }
@@ -74,10 +75,10 @@ sec.addEventListener('change',desaF); sec.addEventListener('input',total);
 omple();
 
 // ---------- punt de trobada: aparcaments a prop de l'inici de la ruta (OpenStreetMap) ----------
-$('fx-trobada').closest('label').insertAdjacentHTML('afterend','<div class="botons" style="margin:2px 0 4px"><button class="btn s" id="fx-park">🅿️ Buscar aparcaments a prop de l\'inici</button></div><div id="fx-park-ll"></div><p class="nota" id="fx-park-sel"></p>');
+$('fx-troburl').placeholder='https://maps.app.goo.gl/…'; $('fx-troburl').closest('label').insertAdjacentHTML('afterend','<div class="botons" style="margin:2px 0 4px"><button class="btn s" id="fx-park">🅿️ Buscar aparcaments a prop de l\'inici</button></div><div id="fx-park-ll"></div><p class="nota" id="fx-park-sel"></p>');
 function pintaTrobLL(){ const o=fx(), el=$('fx-park-sel'); if(!o.trobLL){ el.innerHTML=''; return; }
   el.innerHTML=`📍 ${T('El punt de trobada té coordenades pròpies')} (${o.trobLL[0].toFixed(5)}, ${o.trobLL[1].toFixed(5)}): <a href="${gm(o.trobLL)}" target="_blank" rel="noopener">${T('veure-ho al mapa')}</a> · <a href="#" id="fx-park-x">${T('treure-les')}</a>`;
-  $('fx-park-x').onclick=e=>{ e.preventDefault(); RUTA.fitxa=Object.assign(llegeixF(),{trobLL:null}); desaF(); pintaTrobLL(); }; }
+  $('fx-park-x').onclick=e=>{ e.preventDefault(); $('fx-troburl').value=''; RUTA.fitxa=Object.assign(llegeixF(),{trobLL:null}); desaF(); pintaTrobLL(); }; }
 pintaTrobLL();
 $('fx-park').onclick=async()=>{ const b=$('fx-park'), ll=$('fx-park-ll'), ini=RUTES[DIES[0]].pts[0], la=ini[0], lo=ini[1]; b.disabled=true; ll.innerHTML=`<p class="nota">${T('Buscant aparcaments…')}</p>`;
   const tipus={surface:'a l\'aire lliure',underground:'soterrani','multi-storey':'en altura',street_side:'al costat de la via',lane:'a la vora de la carretera',layby:'apartador'};
@@ -115,7 +116,7 @@ $('fx-park').onclick=async()=>{ const b=$('fx-park'), ll=$('fx-park-ll'), ini=RU
   const nomP=x=>(x.nom||T('Aparcament'))+(x.lloc?' ('+x.lloc+')':'');
   const etq=x=>x.cli?`<span style="color:#a05a00">🍽️ ${x.negoci?Tf('probablement només per a clients de {}',esc(x.negoci)):T('probablement només per a clients')}</span>`:x.pub?`<span style="color:#2e7d32">✅ ${T('públic')}</span>`:'';
   ll.innerHTML=`<p class="nota">${T('Aparcaments d\'OpenStreetMap a prop de l\'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca\'n un per posar-lo com a punt de trobada (comprova\'l al reconeixement):')}</p>`+S.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><button class="btn s" data-i="${i}" style="flex:1;text-align:left;margin:0"><b data-noi18n>🅿️ ${esc(nomP(x))}</b><br><small>${Tf('a {} de l\'inici',dist(x.d))}${x.cap?' · '+Tf('{} places',esc(x.cap)):''}${x.fee==='yes'?' · '+T('de pagament'):x.fee==='no'?' · '+T('gratuït'):''}${tipus[x.tip]?' · '+T(tipus[x.tip]):''}${etq(x)?' · '+etq(x):''}</small></button><a class="btn s" href="${gm(x.ll)}" target="_blank" rel="noopener" style="flex:none;margin:0;text-decoration:none">${T('Mapa')}</a></div>`).join('')+gmP;
-  ll.querySelectorAll('button[data-i]').forEach(bt=>bt.onclick=()=>{ const x=S[+bt.dataset.i]; $('fx-trobada').value=nomP(x); RUTA.fitxa=Object.assign(llegeixF(),{trobLL:[+x.ll[0].toFixed(6),+x.ll[1].toFixed(6)]}); desaF(); pintaTrobLL(); ll.innerHTML=''; $('fx-log').textContent=T('Punt de trobada posat. A la fitxa del client l\'enllaç del mapa portarà a l\'aparcament.'); });
+  ll.querySelectorAll('button[data-i]').forEach(bt=>bt.onclick=()=>{ const x=S[+bt.dataset.i]; $('fx-trobada').value=nomP(x); $('fx-troburl').value=`https://www.google.com/maps/search/?api=1&query=${x.ll[0].toFixed(6)},${x.ll[1].toFixed(6)}`; RUTA.fitxa=Object.assign(llegeixF(),{trobLL:[+x.ll[0].toFixed(6),+x.ll[1].toFixed(6)]}); desaF(); pintaTrobLL(); ll.innerHTML=''; $('fx-log').textContent=T('Punt de trobada posat. A la fitxa del client l\'enllaç del mapa portarà a l\'aparcament.'); });
   b.disabled=false; };
 
 // ---------- imatge de capçalera: fotos lliures de Wikimedia Commons a prop de la ruta, o una foto pròpia ----------
@@ -270,6 +271,7 @@ table.t{width:100%;border-collapse:collapse;font-size:9pt;margin:4px 0}table.t t
 svg{width:100%;height:auto;display:block;margin:4px 0}.wpt{font:9px sans-serif;fill:#222}.pbt{font:bold 10px sans-serif;fill:#C55A11}.nord{font:bold 12px sans-serif}
 .bt{position:fixed;right:12px;top:12px;background:#7a1f1f;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:700}
 .topo{position:relative;overflow:hidden;border:1px solid #888;border-radius:6px;margin:6px 0 2px;background:#eee}.topo img{position:absolute;display:block;max-width:none}.topo svg{position:absolute;left:0;top:0;width:100%;height:100%;margin:0}
+.capf{position:relative;border-radius:8px;overflow:hidden;background:#2f3e2c}.capf>img{width:100%;display:block}.capt{position:absolute;left:0;right:0;top:0;padding:14px 18px 40px;display:flex;justify-content:space-between;gap:10px;color:#f3ead7;background:linear-gradient(180deg,rgba(10,14,9,.62),rgba(10,14,9,0));text-shadow:0 1px 3px rgba(0,0,0,.6)}.capt h1{font-size:22pt}.capt .em{font-weight:800;letter-spacing:.06em;text-transform:uppercase}.capt>div:last-child{white-space:nowrap}.kvo{position:absolute;left:0;right:0;bottom:0;margin:0;padding:8px;background:rgba(20,28,18,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.kvo div{background:rgba(255,255,255,.86)}@media(max-width:560px){.kvo{position:static;background:#f4efe3;backdrop-filter:none}}
 .dest{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.dest span{background:#f4efe3;border-radius:6px;padding:4px 8px;font-size:9.5pt}.gpxl{margin:6px 0}.gpxl a{display:inline-block;background:#2f3e2c;color:#fff;text-decoration:none;padding:6px 12px;border-radius:6px;font-weight:700}.salt{break-before:page}.tel td:nth-child(2){white-space:nowrap;font-weight:700}@media print{.bt{display:none}body{padding:0}h2,h3{break-after:avoid}table,svg,.caixa,.topo{break-inside:avoid}}`;
 function trCos(cos){ if(!window.t||(window.LANG||'ca')==='ca') return cos; const tp=document.createElement('template'); tp.innerHTML=cos;
   const w=document.createTreeWalker(tp.content,NodeFilter.SHOW_TEXT); let n; while(n=w.nextNode()){ const p=n.parentElement; if(!p||p.closest('svg,script,style,[data-noi18n]')) continue; const v=T(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; }
@@ -286,11 +288,14 @@ function gpxLink(D,guia){ const multi=D.length>1, trks=[], wps=[];
   return `<p class="gpxl"><a href="data:application/gpx+xml;charset=utf-8,${encodeURIComponent(txt)}" download="${fn}">${T('⬇ Descarregar el track (GPX)')}</a> <span class="nota">${T(guia?'pla A, plans B i A+, amb els punts de pas com a waypoints':'amb els punts de pas com a waypoints')} · ${T('per a TwoNav, Wikiloc, Komoot…')}</span></p>`; }
 const infoD=x=>`${f1(x.km)} km · +${Math.round(x.up)} / −${Math.round(x.dn)} m · ${Tf('{} de marxa',hm0(x.h))}${x.hp?' + '+Tf('{} de parades',hm0(x.hp)):''} · ${Tf('punt més alt {} m',Math.round(x.zmax))}${x.sol?' · '+Tf('posta de sol {}',x.sol.posta):''}`;
 async function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=T(o.nivell||nivellAuto(D)), d0=D[0], ini=d0.q.p[0], IM=await imgCapcalera();
-  const ll=o.trobLL||ini, maps=gm(ll);
-  let h=`<div class="cap${IM?' foto':''}"${IM?` style="background-image:linear-gradient(180deg,rgba(0,0,0,.05) 35%,rgba(20,28,18,.82)),url('${IM.src}')"`:''}><div><div class="em">${N(o.empresa)}</div><h1>${N(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><b>${Tf('{} € / persona',esc(String(o.preu).replace('.',',')))}</b><br><small>${o.iva?T('IVA inclòs'):Tf('+ IVA ({} %)',o.ivaPct)}</small></div></div>${IM&&IM.credit?`<p class="nota" style="text-align:right;margin:2px 0 0">${esc(IM.credit)}</p>`:''}`;
-  h+=`<div class="kv"><div><span>${T('Trobada')}</span><b>${esc(o.htrobada||'—')}</b></div><div><span>${T('Sortida a peu')}</span><b>${esc(d0.d.sortida||'09:00')}</b></div><div><span>${T('Durada aprox.')}</span><b>${hm0(D.reduce((a,x)=>a+x.h+x.hp,0))}</b></div><div><span>${T('Grup')}</span><b>${Tf('fins a {} pers.',o.persones)}</b></div>
-    <div><span>${T('Distància')}</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>${T('Desnivell')}</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))} m</b></div><div><span>${T('Temps de marxa')}</span><b>${hm0(D.reduce((a,x)=>a+x.h,0))}</b></div><div><span>${T('Nivell')}</span><b>${esc(niv)}</b></div></div>`;
-  h+=`<div class="caixa"><b>${T('Punt de trobada:')}</b> ${o.trobada?N(o.trobada):T('per confirmar')}${o.htrobada?' · '+Tf('a les {}',esc(o.htrobada)):''} · <a href="${maps}">${T(o.trobLL?'punt de trobada al mapa':'inici de la ruta al mapa')}</a> (${ll[0].toFixed(5)}, ${ll[1].toFixed(5)})${o.trobLL?` · <a href="${gm(ini)}">${T('inici de la ruta al mapa')}</a>`:''}</div>`;
+  const ll=o.trobLL||ini, maps=trobU(o,ini), propi=!!(o.trobLL||String(o.troburl||'').trim());
+  const kvH=`<div><span>${T('Trobada')}</span><b>${esc(o.htrobada||'—')}</b></div><div><span>${T('Sortida a peu')}</span><b>${esc(d0.d.sortida||'09:00')}</b></div><div><span>${T('Durada aprox.')}</span><b>${hm0(D.reduce((a,x)=>a+x.h+x.hp,0))}</b></div><div><span>${T('Grup')}</span><b>${Tf('fins a {} pers.',o.persones)}</b></div>
+    <div><span>${T('Distància')}</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>${T('Desnivell')}</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))} m</b></div><div><span>${T('Temps de marxa')}</span><b>${hm0(D.reduce((a,x)=>a+x.h,0))}</b></div><div><span>${T('Nivell')}</span><b>${esc(niv)}</b></div>`;
+  const capT=`<div><div class="em">${N(o.empresa)}</div><h1>${N(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><b>${Tf('{} € / persona',esc(String(o.preu).replace('.',',')))}</b><br><small>${o.iva?T('IVA inclòs'):Tf('+ IVA ({} %)',o.ivaPct)}</small></div>`;
+  // amb foto: la foto sencera, el títol a dalt i les dades clau a sobre de la part de baix, desenfocada
+  let h=IM?`<div class="capf"><img src="${IM.src}" alt=""><div class="capt">${capT}</div><div class="kv kvo">${kvH}</div></div>${IM.credit?`<p class="nota" style="text-align:right;margin:2px 0 0">${esc(IM.credit)}</p>`:''}`
+    :`<div class="cap">${capT}</div><div class="kv">${kvH}</div>`;
+  h+=`<div class="caixa"><b>${T('Punt de trobada:')}</b> ${o.trobada?N(o.trobada):T('per confirmar')}${o.htrobada?' · '+Tf('a les {}',esc(o.htrobada)):''} · <a href="${maps}">${T(propi?'punt de trobada al mapa':'inici de la ruta al mapa')}</a>${o.trobLL||!propi?` (${ll[0].toFixed(5)}, ${ll[1].toFixed(5)})`:''}${propi?` · <a href="${gm(ini)}">${T('inici de la ruta al mapa')}</a>`:''}</div>`;
   h+=`<div class="caixa" style="border:2px solid #c0392b;background:#fdecea"><b>⏰ ${T('Puntualitat:')}</b> ${esc(String(o.puntual||'').trim()||TX(F0.puntual)).replace(/\n/g,'<br>')}</div>`;
   h+=gpxLink(D,false);
   for(const x of D){ h+=`<h2>${D.length>1?Tf('Dia {}',x.idx+1)+' · ':''}${N(x.d.titol)}</h2><p><b>${dataLlarga(x.data)}</b> · ${infoD(x)}</p>`;
@@ -309,7 +314,7 @@ async function fitxaGuia(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.
   let h=`<div class="cap"><div><div class="em">${N(o.empresa)} · ${T('fitxa tècnica del guia')}</div><h1>${N(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><small>Guia</small><br><b>${N(o.guia||'—')}</b><br><small>${N(o.titulacio)}${o.gtel?' · '+esc(o.gtel):''}</small></div></div>`;
   h+=`<div class="kv"><div><span>Grup</span><b>${o.persones} pers.</b></div><div><span>Preu / persona</span><b>${eur(p.pp)}</b></div><div><span>Total grup</span><b>${eur(p.tot)}</b></div><div><span>Base + IVA ${o.ivaPct} %</span><b>${eur(p.base)} + ${eur(p.iv)}</b></div>
     <div><span>Trobada</span><b>${esc(o.htrobada||'—')}</b></div><div><span>Nivell</span><b>${esc(niv)}</b></div><div><span>Total</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>Desnivell</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))}</b></div></div>`;
-  h+=`<p class="nota">${NT(T("Temps: MIDE (3,5 km/h en pla, 300 m/h de pujada, 400 m/h de baixada, el màxim dels dos) × 1,2 per al grup. Desnivells amb filtre de 5 m. Hora límit: hora prevista + marge (1 h 30, o menys si no s'arribaria a l'hora objectiu).")+' '+T('Punt de trobada:')+' ')}${o.trobada?N(o.trobada):NT(T('per confirmar'))}${o.trobLL?` (<a href="${gm(o.trobLL)}">${NT(T('Mapa'))}</a>)`:''}.</p>`;
+  h+=`<p class="nota">${NT(T("Temps: MIDE (3,5 km/h en pla, 300 m/h de pujada, 400 m/h de baixada, el màxim dels dos) × 1,2 per al grup. Desnivells amb filtre de 5 m. Hora límit: hora prevista + marge (1 h 30, o menys si no s'arribaria a l'hora objectiu).")+' '+T('Punt de trobada:')+' ')}${o.trobada?N(o.trobada):NT(T('per confirmar'))}${o.trobLL||String(o.troburl||'').trim()?` (<a href="${trobU(o,o.trobLL||[0,0])}">${NT(T('Mapa'))}</a>)`:''}.</p>`;
   h+=gpxLink(D,true);
   for(const [i,x] of D.entries()){ h+=`<h2${i?' class="salt"':''}>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${N(x.d.titol)}</h2>
     <p><b>${dataLlarga(x.data)}</b> · ${NT(Tf("sortida {} · hora objectiu d'arribada {} · arribada prevista {}",esc(x.d.sortida||'09:00'),esc(x.obj),rel(x.arr))+(x.sol?' · '+Tf('sol: surt {}, es pon {}',x.sol.surt,x.sol.posta):''))}</p>
@@ -404,6 +409,17 @@ async function capJpeg(src,ratio,pos){ const im=await carregaImg(src); if(!im) r
   const r=Math.max(W/im.width,H/im.height), w=im.width*r, h=im.height*r; g.drawImage(im,(W-w)/2,(H-h)*(pos==null?0.45:pos),w,h);
   const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0.3,'rgba(0,0,0,0.05)'); gr.addColorStop(1,'rgba(20,28,18,0.85)'); g.fillStyle=gr; g.fillRect(0,0,W,H);
   try{ return cv.toDataURL('image/jpeg',0.82); }catch(e){ return null; } }
+async function ratioImg(src){ const im=await carregaImg(src); return im&&im.width?im.height/im.width:0; }
+// capçalera amb la foto sencera: degradat fosc a dalt (títol) i franja de baix desenfocada (dades clau a sobre)
+async function capJpegSencera(src,ratio,franja,pos){ const im=await carregaImg(src); if(!im) return null; const W=1600, H=Math.round(W*ratio), cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const r=Math.max(W/im.width,H/im.height), w=im.width*r, h=im.height*r; g.drawImage(im,(W-w)/2,(H-h)*(pos||0),w,h); // per defecte a dalt de tot: si sobra, es retalla per baix
+  const fh=Math.round(H*franja), y0=H-fh;
+  // desenfocat que funciona a tots els mòbils: reduir molt i tornar a ampliar
+  const sm=document.createElement('canvas'); sm.width=Math.max(8,Math.round(W/28)); sm.height=Math.max(2,Math.round(fh/28)); const sg=sm.getContext('2d'); sg.imageSmoothingEnabled=true; sg.drawImage(cv,0,y0,W,fh,0,0,sm.width,sm.height);
+  g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(sm,0,0,sm.width,sm.height,0,y0,W,fh);
+  g.fillStyle='rgba(20,28,18,0.30)'; g.fillRect(0,y0,W,fh);
+  const gr=g.createLinearGradient(0,0,0,H*0.45); gr.addColorStop(0,'rgba(10,14,9,0.62)'); gr.addColorStop(1,'rgba(10,14,9,0)'); g.fillStyle=gr; g.fillRect(0,0,W,H*0.45);
+  try{ return cv.toDataURL('image/jpeg',0.84); }catch(e){ return null; } }
 const pagesUrl=path=>{ const [u,r]=(typeof ghConf==='function'&&ghConf().repo||'stosalca/tracks-rutes').trim().split('/'); return `https://${u}.github.io/${r}/`+path.split('/').map(encodeURIComponent).join('/'); };
 const gpxClientNom=()=>slugRuta(RUTA.nom)+'_client.gpx';
 function gpxClientText(D){ const multi=D.length>1, trks=[], wps=[];
@@ -421,12 +437,12 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
   const txt=(t,x,top,f,s,col,opt)=>{ pg.drawText(pdfTxt(t),{x,y:Y(top)-s*0.8,size:s,font:f,color:col||C.negre,...(opt||{})}); };
   const link=(x,top,w,h,url)=>{ const a=doc.context.obj({Type:'Annot',Subtype:'Link',Rect:[x,Y(top+h),x+w,Y(top)],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PL.PDFString.of(url)}}); pg.node.addAnnot(doc.context.register(a)); };
   const items=t=>String(t||'').split('\n').map(x=>x.trim().replace(/^[-•·]\s*/,'')).filter(Boolean);
-  const maps=gm(o.trobLL||ini), gpxU=pagesUrl(carpetaRuta(RUTA)+gpxClientNom());
+  const maps=trobU(o,ini), propi=!!(o.trobLL||String(o.troburl||'').trim()), gpxU=pagesUrl(carpetaRuta(RUTA)+gpxClientNom());
   const nD=D.length, colW=(W-(nD-1)*10)/nD;
   const infoDia=x=>`${nD>1?'':dataLlarga(x.data)+' · '}`+infoD(x).replace(/−/g,'-');
   const PT=T('Punt de trobada:'), PU=T('Puntualitat:');
   // ---- mesures de cada bloc segons la mida de la lletra ----
-  const HH=IM?106:66;
+  const imR=IM?await ratioImg(IM.src):0, KVH=30, KVP=7; // amb foto, les dades clau van a sobre de la foto
   function bloc(fs){ const lh=fs*1.3, r={};
     r.kv=30;
     const tw=(W-8)/2-16;
@@ -448,32 +464,42 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
     r.hPeu=26;
     r.hDia=fs*1.35+lh*Math.min(2,Math.max(1,...D.map(x=>wrap(infoDia(x),F,fs*0.95,colW).length)))+4; // títol + dades del dia
     r.hPerf=Math.round(fs*0.9*1.25*2+54); // etiquetes (dues files) + perfil
-    r.fix=HH+(IM&&IM.credit?8:0)+6+r.kv+8+r.hTP+8+r.hDia+4+r.hPerf+2+r.hCols+6+(fs*1.5+4+r.hMet)+(r.hC?r.hC+6:0)+(fs*1.5+4+r.hPreu)+6+r.hPeu;
-    r.hMap=PH-2*M-r.fix+extra; return r; }
+    r.fix0=(IM&&IM.credit?8:0)+(IM?6:6+r.kv+8)+r.hTP+8+r.hDia+4+r.hPerf+2+r.hCols+6+(fs*1.5+4+r.hMet)+(r.hC?r.hC+6:0)+(fs*1.5+4+r.hPreu)+6+r.hPeu;
+    // la foto agafa l'espai que queda deixant un mapa llegible (mai més alta que la foto sencera)
+    const disp=PH-2*M-r.fix0+extra, mapObj=colW*0.36, tl0=wrap(RUTA.nom,FB,18,W-180).length, minH=12+13+Math.min(2,tl0)*20+16+(KVH+2*KVP)+36;
+    r.HH=IM?Math.round(Math.min(W*(imR||0.6),Math.max(minH,disp-mapObj))):66;
+    r.fix=r.fix0+r.HH; r.hMap=disp-r.HH; return r; }
   let fs=8.6, B=bloc(fs); while(B.hMap<colW*0.42&&fs>7.3){ fs-=0.3; B=bloc(fs); }
   const lh=fs*1.3, ratio=Math.max(0.33,Math.min(1.15,B.hMap/colW));
   // ---- capçalera ----
   let t=M;
-  if(IM){ const cj=await capJpeg(IM.src,HH/W,{dalt:0,mig:0.5,baix:1}[o.imgPos]); if(cj){ const im=await doc.embedJpg(cj); pg.drawImage(im,{x:M,y:Y(t+HH),width:W,height:HH}); } else pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd}); }
-  else pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd});
-  { const preuT=Tf('{} € / persona',String(o.preu).replace('.',',')), ivaT=o.iva?T('IVA inclòs'):Tf('+ IVA ({} %)',o.ivaPct), pw=Math.max(amp(preuT,FB,14),amp(ivaT,F,8.5));
+  const kv=[[T('Trobada'),o.htrobada||'—'],[T('Sortida a peu'),d0.d.sortida||'09:00'],[T('Durada aprox.'),hm0(D.reduce((a,x)=>a+x.h+x.hp,0))],[T('Grup'),Tf('fins a {} pers.',o.persones)],
+    [T('Distància'),f1(D.reduce((a,x)=>a+x.km,0))+' km'],[T('Desnivell'),`+${Math.round(D.reduce((a,x)=>a+x.up,0))} / -${Math.round(D.reduce((a,x)=>a+x.dn,0))} m`],[T('Temps de marxa'),hm0(D.reduce((a,x)=>a+x.h,0))],[T('Nivell'),niv]];
+  const caixesKV=(tt,ins,fons)=>{ const kw=(W-2*ins-7*4)/8; kv.forEach(([l,v],i)=>{ const x=M+ins+i*(kw+4); pg.drawRectangle({x,y:Y(tt+KVH),width:kw,height:KVH,color:fons,opacity:IM?0.86:1});
+    txt(l,x+5,tt+4,F,6.5,C.gris); let vs=10; while(amp(v,FB,vs)>kw-9&&vs>6.5) vs-=0.5; txt(v,x+5,tt+14.5,FB,vs,C.negre); }); };
+  const HH=B.HH, preuT=Tf('{} € / persona',String(o.preu).replace('.',',')), ivaT=o.iva?T('IVA inclòs'):Tf('+ IVA ({} %)',o.ivaPct), pw=Math.max(amp(preuT,FB,14),amp(ivaT,F,8.5)), datesT=D.map(x=>dataLlarga(x.data)).join(' · ');
+  if(IM){ const cj=await capJpegSencera(IM.src,HH/W,(KVH+2*KVP)/HH,{dalt:0,mig:0.5,baix:1}[o.imgPos2]??0);
+    if(cj){ const im=await doc.embedJpg(cj); pg.drawImage(im,{x:M,y:Y(t+HH),width:W,height:HH}); } else pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd});
+    // títol i preu a dalt, sobre el degradat fosc
+    let ts=20, tl; for(;;){ tl=wrap(RUTA.nom,FB,ts,W-pw-40); if(tl.length<=2||ts<=12) break; ts-=1; }
+    let b=t+12; txt(String(o.empresa||'').toUpperCase(),M+14,b,FB,9,C.crema); b+=9+4;
+    tl.forEach(l=>{ txt(l,M+14,b,FB,ts,C.blanc); b+=ts*1.12; }); b+=3; txt(datesT,M+14,b,F,9,C.crema);
+    txt(preuT,M+W-14-amp(preuT,FB,14),t+12,FB,14,C.blanc); txt(ivaT,M+W-14-amp(ivaT,F,8.5),t+12+14+4,F,8.5,C.crema);
+    // dades clau a sobre de la franja desenfocada
+    caixesKV(t+HH-KVP-KVH,KVP,C.blanc);
+    t+=HH; if(IM.credit){ txt(IM.credit,M+W-amp(IM.credit,F,6),t+1.5,F,6,C.gris); t+=8; } t+=6; }
+  else { pg.drawRectangle({x:M,y:Y(t+HH),width:W,height:HH,color:C.verd});
     let ts=20, tl; for(;;){ tl=wrap(RUTA.nom,FB,ts,W-pw-40); const bh=9+4+tl.length*ts*1.12+4+9; if((tl.length<=2&&bh<=HH-16)||ts<=12) break; ts-=1; }
-    const datesT=D.map(x=>dataLlarga(x.data)).join(' · '), bh=9+4+tl.length*ts*1.12+4+9; let b=Math.max(t+8,t+HH-12-bh);
+    const bh=9+4+tl.length*ts*1.12+4+9; let b=Math.max(t+8,t+HH-12-bh);
     txt(String(o.empresa||'').toUpperCase(),M+14,b,FB,9,C.crema); b+=9+4;
     tl.forEach(l=>{ txt(l,M+14,b,FB,ts,C.blanc); b+=ts*1.12; }); b+=4;
     txt(datesT,M+14,b,F,9,C.crema);
-    txt(preuT,M+W-14-amp(preuT,FB,14),t+HH-12-9-4-14,FB,14,C.blanc); txt(ivaT,M+W-14-amp(ivaT,F,8.5),t+HH-12-9,F,8.5,C.crema); }
-  t+=HH; if(IM&&IM.credit){ txt(IM.credit,M+W-amp(IM.credit,F,6),t+1.5,F,6,C.gris); t+=8; } t+=6;
-  // ---- dades clau ----
-  const kv=[[T('Trobada'),o.htrobada||'—'],[T('Sortida a peu'),d0.d.sortida||'09:00'],[T('Durada aprox.'),hm0(D.reduce((a,x)=>a+x.h+x.hp,0))],[T('Grup'),Tf('fins a {} pers.',o.persones)],
-    [T('Distància'),f1(D.reduce((a,x)=>a+x.km,0))+' km'],[T('Desnivell'),`+${Math.round(D.reduce((a,x)=>a+x.up,0))} / -${Math.round(D.reduce((a,x)=>a+x.dn,0))} m`],[T('Temps de marxa'),hm0(D.reduce((a,x)=>a+x.h,0))],[T('Nivell'),niv]];
-  const kw=(W-7*4)/8; kv.forEach(([l,v],i)=>{ const x=M+i*(kw+4), tt=t; pg.drawRectangle({x,y:Y(tt+30),width:kw,height:30,color:C.beix});
-    txt(l,x+5,tt+4,F,6.5,C.gris); let vs=10; while(amp(v,FB,vs)>kw-9&&vs>6.5) vs-=0.5; txt(v,x+5,tt+14.5,FB,vs,C.negre); });
-  t+=B.kv+8;
+    txt(preuT,M+W-14-amp(preuT,FB,14),t+HH-12-9-4-14,FB,14,C.blanc); txt(ivaT,M+W-14-amp(ivaT,F,8.5),t+HH-12-9,F,8.5,C.crema);
+    t+=HH+6; caixesKV(t,0,C.beix); t+=B.kv+8; }
   // ---- trobada i puntualitat ----
   { const bw=(W-8)/2, h=B.hTP; pg.drawRectangle({x:M,y:Y(t+h),width:bw,height:h,borderColor:C.gran,borderWidth:1.2});
     let tt=t+6; B.trob.forEach((l,i)=>{ if(i===0&&l.startsWith(PT)){ txt(PT,M+8,tt,FB,fs); txt(l.slice(PT.length),M+8+amp(PT,FB,fs),tt,F,fs); } else txt(l,M+8,tt,F,fs); tt+=lh; });
-    const lt='> '+T(o.trobLL?'Punt de trobada al mapa (Google Maps)':'Inici de la ruta al mapa (Google Maps)'); txt(lt,M+8,tt,FB,fs,C.gran); link(M+8,tt-1,amp(lt,FB,fs),lh,maps);
+    const lt='> '+T(propi?'Punt de trobada al mapa (Google Maps)':'Inici de la ruta al mapa (Google Maps)'); txt(lt,M+8,tt,FB,fs,C.gran); link(M+8,tt-1,amp(lt,FB,fs),lh,maps);
     pg.drawRectangle({x:M+bw+8,y:Y(t+h),width:bw,height:h,color:C.rosa,borderColor:C.verm,borderWidth:1.6});
     tt=t+6; B.punt.forEach((l,i)=>{ if(i===0&&l.startsWith(PU)){ txt(PU,M+bw+16,tt,FB,fs,C.verm); txt(l.slice(PU.length),M+bw+16+amp(PU,FB,fs),tt,F,fs); } else txt(l,M+bw+16,tt,F,fs); tt+=lh; }); }
   t+=B.hTP+8;

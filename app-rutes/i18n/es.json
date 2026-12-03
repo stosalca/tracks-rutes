@@ -690,7 +690,12 @@
 "probablement només per a clients de {}": "probablemente solo para clientes de {}",
 "probablement només per a clients": "probablemente solo para clientes",
 "públic": "público",
-"Aparcaments d'OpenStreetMap a prop de l'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca'n un per posar-lo com a punt de trobada (comprova'l al reconeixement):": "Aparcamientos de OpenStreetMap cerca del inicio: primero los públicos y los más cercanos; los de restaurantes, hoteles o tiendas, al final. Toca uno para ponerlo como punto de encuentro (compruébalo en el reconocimiento):"
+"Aparcaments d'OpenStreetMap a prop de l'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca'n un per posar-lo com a punt de trobada (comprova'l al reconeixement):": "Aparcamientos de OpenStreetMap cerca del inicio: primero los públicos y los más cercanos; los de restaurantes, hoteles o tiendas, al final. Toca uno para ponerlo como punto de encuentro (compruébalo en el reconocimiento):",
+"Enllaç del punt de trobada (Google Maps)": "Enlace del punto de encuentro (Google Maps)",
+"Si la foto no hi cap sencera, què es manté": "Si la foto no cabe entera, qué se mantiene",
+"La part de dalt": "La parte de arriba",
+"El mig": "El centro",
+"La part de baix": "La parte de abajo"
 },
 "glossari": {
 "obaga": "umbría",

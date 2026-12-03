@@ -768,6 +768,11 @@ FULL = [
 ("probablement només per a clients", "probablemente solo para clientes", "probably for customers only", "probablement réservé aux clients", "probabilmente solo per i clienti"),
 ("públic", "público", "public", "public", "pubblico"),
 ("Aparcaments d'OpenStreetMap a prop de l'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca'n un per posar-lo com a punt de trobada (comprova'l al reconeixement):", "Aparcamientos de OpenStreetMap cerca del inicio: primero los públicos y los más cercanos; los de restaurantes, hoteles o tiendas, al final. Toca uno para ponerlo como punto de encuentro (compruébalo en el reconocimiento):", "OpenStreetMap car parks near the start: public and closest first; those of restaurants, hotels or shops at the end. Tap one to set it as the meeting point (check it on the recce):", "Parkings OpenStreetMap près du départ : d'abord les publics et les plus proches ; ceux des restaurants, hôtels ou commerces à la fin. Touches-en un pour en faire le point de rendez-vous (vérifie-le lors du repérage) :", "Parcheggi di OpenStreetMap vicino alla partenza: prima i pubblici e i più vicini; quelli di ristoranti, hotel o negozi in fondo. Toccane uno per impostarlo come punto d'incontro (controllalo al sopralluogo):"),
+("Enllaç del punt de trobada (Google Maps)", "Enlace del punto de encuentro (Google Maps)", "Meeting point link (Google Maps)", "Lien du point de rendez-vous (Google Maps)", "Link del punto d'incontro (Google Maps)"),
+("Si la foto no hi cap sencera, què es manté", "Si la foto no cabe entera, qué se mantiene", "If the photo doesn't fit whole, what to keep", "Si la photo ne tient pas entière, ce qu'on garde", "Se la foto non entra intera, cosa mantenere"),
+("La part de dalt", "La parte de arriba", "The top", "Le haut", "La parte alta"),
+("El mig", "El centro", "The middle", "Le milieu", "Il centro"),
+("La part de baix", "La parte de abajo", "The bottom", "Le bas", "La parte bassa"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
