@@ -483,9 +483,9 @@ function pinta112(){
 document.querySelectorAll('nav.vistes button').forEach(b=>b.onclick=()=>{
   const v=b.dataset.v;
   document.querySelectorAll('nav.vistes button').forEach(x=>x.classList.toggle('on',x===b));
-  if(v==='vlib') return; for(const id of ['vruta','vguio','vbri','vmet','v112','vlib','vfit','vedit','vconf']){ const e=$(id); if(e) e.hidden=id!==v; } if(v==='vconf'&&window.pintaMem) pintaMem();
+  if(v==='vlib') return; for(const id of ['vruta','vguio','vmet','v112','vlib','vfit','vedit','vconf']){ const e=$(id); if(e) e.hidden=id!==v; } if(v==='vconf'&&window.pintaMem) pintaMem();
   document.querySelector('header .tabs').style.display=(v==='vruta'||v==='vguio')?'':'none';
-  window.scrollTo(0,0); if(v==='vbri') pintaBriefing(); if(v==='v112'){ pinta112(); pintaCob(); } if(v==='vmet'){ try{pintaMeteo()}catch(e){} try{pintaAvisos()}catch(e){} pintaPasTots(); if(navigator.onLine) carregaMeteo(false); } });
+  window.scrollTo(0,0); if(v==='vguio'&&$('bri-cap').open) pintaBriefing(); if(v==='v112'){ pinta112(); pintaCob(); } if(v==='vmet'){ try{pintaMeteo()}catch(e){} try{pintaAvisos()}catch(e){} pintaPasTots(); if(navigator.onLine) carregaMeteo(false); } });
 $('e-gps').onclick=()=>{ gpsOn(); };
 $('e-copia').onclick=async()=>{ const t=textCoord(); if(!t){ $('e-copia').textContent='Encara no hi ha posició'; return; }
   try{ await navigator.clipboard.writeText(t); $('e-copia').textContent='Copiat ✓'; }catch(e){ prompt('Copia aquest text:',t); }
@@ -680,6 +680,8 @@ function resumDia(k){ const q=prepara(k), keep=dia; dia=k; const keepR=R; R=q;
   return {km:q.cd[q.n-1]/1000,up:q.cu[q.n-1],dn:q.cn[q.n-1],h,hp,tp,ini:q.wp[0],fi:q.wp[q.wp.length-1],top,zmax,q,sortida:RUTES[k].sortida}; }
 function sumaHora(hh,h){ const [a,b]=hh.split(':').map(Number), t=Math.round(a*60+b+h*60); return Math.floor(t/60)%24+':'+String(t%60).padStart(2,'0'); }
 
+// el briefing és un desplegable dins de «Què explicarem?»; es recorda si estava obert
+{ const bc=$('bri-cap'); try{ bc.open=localStorage.getItem('petjada-bri-obert')==='1'; }catch(e){} bc.addEventListener('toggle',()=>{ try{ localStorage.setItem('petjada-bri-obert',bc.open?'1':'0'); }catch(e){} if(bc.open) pintaBriefing(); }); }
 // ---------- Briefing: on som (comarca, municipi, espai protegit, serra) i què ens envolta (N, E, S, O), amb OpenStreetMap ----------
 let BRI_AUTO=false;
 async function briAuto(forca){ if(BRI_AUTO) return; BRI_AUTO=true; const st=t=>{ const n=$('bri-auto-n'); if(n) n.textContent=t; };
@@ -735,7 +737,7 @@ function pintaBriefing(){ const el=$('bri'); if(!el) return; const B=briDades(),
   const r0=dies[0].r, p0=r0.ini;
   el.innerHTML=`<p class="nota" style="margin:2px 2px 10px">Guió per al briefing abans de començar a caminar (≈ 10–15 min). Punts per dir amb les teves paraules, no per llegir. Els camps de text es desen en aquest mòbil.</p>`+
   sec(1,'jo','Em presento',`<ul><li>Sóc ${CONF.guiaNom?`en/na <b>${esc(guia)}</b>`:'el vostre guia'}, guia de muntanya.</li>
-    ${tel?`<li>El meu telèfon: <a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><b>${esc(tel)}</b></a>. Guardeu-lo ara al mòbil.</li>`:'<li class="nota">Posa el teu nom i telèfon a la pestanya Rutes → configuració.</li>'}
+    ${tel?`<li>El meu telèfon: <a href="tel:${esc(tel.replace(/[^0-9+]/g,''))}"><b>${esc(tel)}</b></a>. Guardeu-lo ara al mòbil.</li>`:'<li class="nota">Posa el teu nom i telèfon a la pestanya ⚙️ Configuració.</li>'}
     <li>Avui fem: <b>${esc(RUTA.nom)}</b>${DIES.length>1?` (${DIES.length} dies)`:''}.</li></ul>`)+
   sec(2,'grup','Es presenta el grup',`<ul><li><b>Nom</b> i experiència prèvia en rutes semblants.</li><li>Alguna <b>molèstia, lesió</b>, al·lèrgia o medicació que hagi de saber? <span class="nota">(Qui ho prefereixi, m'ho pot dir a part.)</span></li></ul>${ta('notes','Notes del grup')}`)+
   sec(3,'on','On som, què ens envolta i on anem',`<p class="bri-s">On som (de més general a més concret)</p>

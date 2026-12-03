@@ -496,7 +496,9 @@
 "Fet: info trobada per a {} de {} punts (Viquipèdia, Viquiviatges i OpenStreetMap). Revisa-la abans d'explicar-la.": "Done: info found for {} of {} points (Wikipedia, Wikivoyage and OpenStreetMap). Check it before explaining it.",
 "No he trobat info a prop d'aquests punts. Torna-ho a provar més tard o escriu les teves notes.": "No info found near these points. Try again later or write your own notes.",
 "Omplert automàticament amb OpenStreetMap. Revisa-ho i retoca-ho si cal. (El servidor de cims i espais protegits no ha respost: torna a tocar el botó més tard per completar-ho.)": "Filled in automatically with OpenStreetMap. Check it and adjust if needed. (The peaks and protected areas server did not respond: tap the button again later to complete it.)",
-"Overpass no respon; busco què hi ha cap al {} amb Nominatim…": "Overpass is not responding; looking for what lies to the {} with Nominatim…"
+"Overpass no respon; busco què hi ha cap al {} amb Nominatim…": "Overpass is not responding; looking for what lies to the {} with Nominatim…",
+"abans de començar a caminar · toca per obrir": "before starting to walk · tap to open",
+"Posa el teu nom i telèfon a la pestanya ⚙️ Configuració.": "Add your name and phone in the ⚙️ Settings tab."
 },
 "glossari": {
 "obaga": "shady side",

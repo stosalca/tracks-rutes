@@ -496,7 +496,9 @@
 "Fet: info trobada per a {} de {} punts (Viquipèdia, Viquiviatges i OpenStreetMap). Revisa-la abans d'explicar-la.": "Hecho: info encontrada para {} de {} puntos (Wikipedia, Wikivoyage y OpenStreetMap). Revísala antes de explicarla.",
 "No he trobat info a prop d'aquests punts. Torna-ho a provar més tard o escriu les teves notes.": "No he encontrado info cerca de estos puntos. Vuelve a probar más tarde o escribe tus notas.",
 "Omplert automàticament amb OpenStreetMap. Revisa-ho i retoca-ho si cal. (El servidor de cims i espais protegits no ha respost: torna a tocar el botó més tard per completar-ho.)": "Rellenado automáticamente con OpenStreetMap. Revísalo y retócalo si hace falta. (El servidor de cimas y espacios protegidos no ha respondido: vuelve a tocar el botón más tarde para completarlo.)",
-"Overpass no respon; busco què hi ha cap al {} amb Nominatim…": "Overpass no responde; busco qué hay hacia el {} con Nominatim…"
+"Overpass no respon; busco què hi ha cap al {} amb Nominatim…": "Overpass no responde; busco qué hay hacia el {} con Nominatim…",
+"abans de començar a caminar · toca per obrir": "antes de empezar a caminar · toca para abrir",
+"Posa el teu nom i telèfon a la pestanya ⚙️ Configuració.": "Pon tu nombre y teléfono en la pestaña ⚙️ Configuración."
 },
 "glossari": {
 "obaga": "umbría",

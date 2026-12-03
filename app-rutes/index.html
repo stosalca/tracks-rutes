@@ -172,6 +172,8 @@ details.det.act summary{color:var(--ter)}
 .bri .card h2 i{font-style:normal;background:var(--pis);color:var(--sor);border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;margin-right:8px}
 .bri .card h2 label{font-size:12px;text-transform:none;letter-spacing:0;font-weight:600;display:flex;align-items:center;gap:4px}
 .bri .card.fet{opacity:.55}
+.bri-cap>summary{cursor:pointer;list-style:none}.bri-cap>summary::-webkit-details-marker{display:none}.bri-cap>summary h2::before{content:"▸ ";color:var(--ter)}.bri-cap[open]>summary h2::before{content:"▾ "}
+.bri .card{box-shadow:none;border:1px solid #e6dfd2;margin:8px 0}
 .bri ul{padding-left:18px;font-size:15px;line-height:1.5}.bri li{margin-bottom:3px}
 .bri .rosa{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px;line-height:1.45;align-items:center}
 .bri .rosa b{color:var(--ter)}
@@ -213,7 +215,6 @@ img,svg,iframe,video{max-width:100%}
     <button data-v="vmet"><b>⛅</b>Meteo</button>
     <button data-v="v112" class="e112"><b>✚</b>112</button>
     <button data-v="vlib"><b>📚</b>Rutes</button>
-    <button data-v="vbri"><b>📣</b>Briefing</button>
     <button data-v="vconf"><b>⚙️</b>Configuració</button>
   </nav>
   <div class="tabs" id="tabs-dies"></div>
@@ -359,6 +360,7 @@ img,svg,iframe,video{max-width:100%}
 </main>
 
 <main id="vguio" hidden>
+  <details class="card bri-cap" id="bri-cap"><summary><h2 style="display:inline">📣 Briefing <b>abans de començar a caminar · toca per obrir</b></h2></summary><div id="bri" class="bri" style="margin-top:8px"></div></details>
   <section class="card guio" id="guio-ara">
     <h2><span id="guio-tag">Per explicar</span> <b id="guio-dist"></b></h2>
     <div class="nom2" id="guio-nom" data-noi18n></div>
@@ -453,7 +455,6 @@ img,svg,iframe,video{max-width:100%}
   </section>
 </main>
 
-<main id="vbri" class="bri" hidden><div id="bri"></div></main>
 
 <main id="vmet" hidden>
   <section class="card" id="mpas">
