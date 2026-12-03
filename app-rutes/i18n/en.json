@@ -684,7 +684,9 @@
 "tornada a l'inici": "return to the start",
 "sortida a pista o carretera": "exit to a track or road",
 "{} · {}": "{} · {}",
-"Desviament al {} des de {}": "Detour to {} from {}"
+"Desviament al {} des de {}": "Detour to {} from {}",
+"aparcament": "car park",
+"🔎 Buscar aparcaments a Google Maps al voltant de l'inici": "🔎 Search car parks on Google Maps around the start"
 },
 "glossari": {
 "obaga": "shady side",

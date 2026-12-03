@@ -762,6 +762,8 @@ FULL = [
 ("sortida a pista o carretera", "salida a pista o carretera", "exit to a track or road", "sortie vers une piste ou une route", "uscita su pista o strada"),
 ("{} · {}", "{} · {}", "{} · {}", "{} · {}", "{} · {}"),
 ("Desviament al {} des de {}", "Desvío al {} desde {}", "Detour to {} from {}", "Détour vers {} depuis {}", "Deviazione al {} da {}"),
+("aparcament", "aparcamiento", "car park", "parking", "parcheggio"),
+("🔎 Buscar aparcaments a Google Maps al voltant de l'inici", "🔎 Buscar aparcamientos en Google Maps alrededor del inicio", "🔎 Search car parks on Google Maps around the start", "🔎 Chercher des parkings sur Google Maps autour du départ", "🔎 Cerca parcheggi su Google Maps intorno alla partenza"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),
