@@ -596,14 +596,15 @@ function pintaNotes(){ const o=npLlegeix(), el=$('np-punts'); if(!el) return;
     d.querySelector('.np-b').onclick=async()=>{ const b=d.querySelector('.np-b'); b.disabled=true; b.textContent='Buscant…'; try{ await npBusca([npPunts().find(p=>p.id===id)]); }catch(e){ $('np-log').textContent='Error: '+e.message; } b.disabled=false; pintaNotes(); el.querySelector(`details[data-id="${CSS.escape(id)}"]`).open=true; }; });
 }
 // cerca: amb la clau de Claude, al web (diverses fonts); sense clau, Viquipèdia en diversos idiomes i Wikidata
+function npPrompt(zona,llista){ return `Ets un guia de muntanya que prepara què explicarà als clients en una sortida de senderisme: ${zona}. Per a cada punt de la llista, busca al web (no només a la Viquipèdia: webs de parcs naturals, ajuntaments, centres excursionistes, patrimoni, geologia, fauna i flora, història local) i escriu en català un resum breu (3-4 frases) del que té d'interès per explicar-ho al punt: història, patrimoni, natura, geologia, paisatge, curiositats o llegendes. Si el punt és genèric (un coll, una cruïlla), parla del que s'hi veu o de l'entorn proper. No t'inventis res: si no trobes res fiable, digues-ho en una frase.
+Punts (JSON): ${JSON.stringify(llista)}
+Respon NOMÉS amb un JSON així: {"<id>":{"resum":"...","fonts":[{"t":"títol curt","u":"https://..."}]}}`; }
 async function npBusca(pts){ const lg=t=>{ $('np-log').textContent=t; }; if(!navigator.onLine) throw new Error('cal connexió');
   const o=npLlegeix(), P=paisRuta(), zona=RUTA.nom+(P.id!=='mon'?' ('+P.nom+')':'');
   if(window.teClauIA&&teClauIA()){
     for(let i=0;i<pts.length;i+=6){ const tr=pts.slice(i,i+6); lg(`Buscant al web (${i+1}-${i+tr.length} de ${pts.length})…`);
       const llista=tr.map(p=>({id:p.id,nom:p.n,lat:+p.ll[0].toFixed(5),lon:+p.ll[1].toFixed(5),alcada:Math.round(p.ll[2]||0)}));
-      const prompt=`Ets un guia de muntanya que prepara què explicarà als clients en una sortida de senderisme: ${zona}. Per a cada punt de la llista, busca al web (no només a la Viquipèdia: webs de parcs naturals, ajuntaments, centres excursionistes, patrimoni, geologia, fauna i flora, història local) i escriu en català un resum breu (3-4 frases) del que té d'interès per explicar-ho al punt: història, patrimoni, natura, geologia, paisatge, curiositats o llegendes. Si el punt és genèric (un coll, una cruïlla), parla del que s'hi veu o de l'entorn proper. No t'inventis res: si no trobes res fiable, digues-ho en una frase.
-Punts (JSON): ${JSON.stringify(llista)}
-Respon NOMÉS amb un JSON així: {"<id>":{"resum":"...","fonts":[{"t":"títol curt","u":"https://..."}]}}`;
+      const prompt=npPrompt(zona,llista);
       const j=await cridaClaude([{role:'user',content:prompt}],[{type:'web_search_20250305',name:'web_search',max_uses:Math.min(15,tr.length*3)}],6000);
       const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''), m=txt.match(/\{[\s\S]*\}/); let r={}; try{ r=JSON.parse(m?m[0]:'{}'); }catch(e){}
       tr.forEach(p=>{ const x=r[p.id]; if(!x) return; o[p.id]=o[p.id]||{}; o[p.id].web={resum:x.resum,fonts:(x.fonts||[]).filter(f=>/^https?:/.test(f.u||'')),via:'Cerca al web amb Claude',ts:Date.now()}; });
@@ -617,6 +618,16 @@ Respon NOMÉS amb un JSON així: {"<id>":{"resum":"...","fonts":[{"t":"títol cu
     trob.sort((a,b)=>a.d-b.d); const sel=trob.slice(0,2);
     if(sel.length){ o[p.id]=o[p.id]||{}; o[p.id].web={resum:sel.map(a=>`${a.t}: ${a.x}`).join(' '),fonts:sel.map(a=>({t:'Viquipèdia ('+a.l+') · '+a.t,u:a.u})),via:'Viquipèdia (sense clau de Claude no puc buscar a tot el web)',ts:Date.now()}; } }
   npDesa(o); lg('Fet. Amb una clau de Claude (pestanya Rutes) buscaria a tot el web, no només a la Viquipèdia.'); }
+// sense clau d'API: amb el xat de Claude (pla Pro/Max) copiant i enganxant
+$('np-xat').onclick=async()=>{ const P=paisRuta(), zona=RUTA.nom+(P.id!=='mon'?' ('+P.nom+')':'');
+  const llista=npPunts().map(p=>({id:p.id,nom:p.n,lat:+p.ll[0].toFixed(5),lon:+p.ll[1].toFixed(5),alcada:Math.round(p.ll[2]||0)}));
+  const t=npPrompt(zona,llista); let ok=false; try{ await navigator.clipboard.writeText(t); ok=true; }catch(e){}
+  $('np-xat-box').hidden=false; if(!ok){ $('np-xat-p').value=t; $('np-xat-p').hidden=false; }
+  $('np-log').textContent=ok?'Petició copiada. Obre el xat de Claude, enganxa-la i envia-la; quan respongui, copia la resposta i enganxa-la aquí sota.':'Copia el text de la petició (aquí sota), enganxa\'l al xat de Claude i després enganxa la resposta.'; };
+$('np-xat-desa').onclick=()=>{ const txt=$('np-xat-r').value, m=txt.match(/\{[\s\S]*\}/); let r=null; try{ r=JSON.parse(m?m[0]:''); }catch(e){}
+  if(!r){ $('np-log').textContent='No he entès la resposta: ha de ser el bloc JSON que torna Claude (comença per { i acaba per }). Copia-la sencera.'; return; }
+  const o=npLlegeix(); let n=0; npPunts().forEach(p=>{ const x=r[p.id]; if(!x||!x.resum) return; o[p.id]=o[p.id]||{}; o[p.id].web={resum:x.resum,fonts:(x.fonts||[]).filter(f=>/^https?:/.test(f.u||'')),via:'Cerca al web amb el xat de Claude',ts:Date.now()}; n++; });
+  npDesa(o); pintaNotes(); $('np-xat-r').value=''; $('np-xat-box').hidden=true; $('np-log').textContent=`Desada la info de ${n} punts. Revisa-la abans d'explicar-la.`; };
 $('np-tots').onclick=async()=>{ const b=$('np-tots'); b.disabled=true; try{ await npBusca(npPunts()); }catch(e){ $('np-log').textContent='Error: '+e.message; } b.disabled=false; pintaNotes(); };
 pintaNotes();
 carregaServeis(); carregaWiki();

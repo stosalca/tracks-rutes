@@ -368,7 +368,9 @@
 "Comprovar la clau": "Check the key",
 "🔑 Obtenir una clau de Claude": "🔑 Get a Claude API key",
 "Saldo del compte": "Account balance",
-"Fitxes": "Sheets"
+"Fitxes": "Sheets",
+"Fer-ho amb el xat de Claude (sense clau d'API)": "Do it with the Claude chat (no API key)",
+"Desar la info dels punts": "Save the point info"
 },
 "glossari": {
 "obaga": "shady side",

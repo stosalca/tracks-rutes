@@ -368,7 +368,9 @@
 "Comprovar la clau": "Comprobar la clave",
 "🔑 Obtenir una clau de Claude": "🔑 Obtener una clave de Claude",
 "Saldo del compte": "Saldo de la cuenta",
-"Fitxes": "Fichas"
+"Fitxes": "Fichas",
+"Fer-ho amb el xat de Claude (sense clau d'API)": "Hacerlo con el chat de Claude (sin clave de API)",
+"Desar la info dels punts": "Guardar la info de los puntos"
 },
 "glossari": {
 "obaga": "umbría",

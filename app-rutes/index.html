@@ -368,7 +368,11 @@ img,svg,iframe,video{max-width:100%}
 
   <section class="card" id="sec-notes">
     <h2>Notes i info de cada punt <b>les teves anotacions</b></h2>
-    <div class="botons" style="margin-bottom:6px"><button class="btn s" id="np-tots">Buscar info al web de tots els punts</button></div>
+    <div class="botons" style="margin-bottom:6px"><button class="btn s" id="np-tots">Buscar info al web de tots els punts</button><button class="btn s" id="np-xat">Fer-ho amb el xat de Claude (sense clau d'API)</button></div>
+    <div id="np-xat-box" hidden><p class="nota">1) <a href="https://claude.ai/new" target="_blank" rel="noopener">Obre el xat de Claude</a>, enganxa la petició i envia-la (cal tenir la cerca web activada). 2) Copia tota la resposta i enganxa-la aquí:</p>
+      <textarea id="np-xat-p" rows="4" hidden readonly style="width:100%;font:inherit;font-size:12px;border:1px solid #d9d3c6;border-radius:8px;padding:6px"></textarea>
+      <textarea id="np-xat-r" rows="5" placeholder="Enganxa aquí la resposta de Claude" style="width:100%;font:inherit;border:1px solid #d9d3c6;border-radius:8px;padding:8px"></textarea>
+      <div class="botons"><button class="btn t" id="np-xat-desa">Desar la info dels punts</button></div></div>
     <pre class="log" id="np-log"></pre>
     <div id="np-punts" data-noi18n></div>
   </section>

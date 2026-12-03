@@ -498,7 +498,7 @@ async function cridaClaude(messages,tools,maxTok){
     body:JSON.stringify({model:CONF.model||'claude-sonnet-5-5',max_tokens:maxTok||8000,messages,tools})});
   const j=await res.json().catch(()=>({}));
   if(!res.ok){ const m=(j.error&&j.error.message)||res.statusText;
-    throw new Error(res.status===401?'Anthropic diu que la clau d\'API no és vàlida ('+m+'). Comprova-la a la pestanya Rutes → Claude → «Comprovar la clau».':res.status===429?'Massa peticions o límit de despesa: torna-ho a provar d\'aquí una estona.':res.status===400&&/credit/i.test(m)?'El compte de l\'API no té saldo.':'Error de l\'API ('+res.status+'): '+m); }
+    throw new Error(res.status===401?'Anthropic diu que la clau d\'API no és vàlida ('+m+'). Comprova-la a la pestanya Rutes → Claude → «Comprovar la clau».':res.status===429?'Massa peticions o límit de despesa: torna-ho a provar d\'aquí una estona.':res.status===400&&/credit/i.test(m)?'El compte de l\'API no té saldo. Ull: la subscripció de Claude (Pro o Max) no dona saldo per a l\'API, es paga a part a platform.claude.com → Billing (botó «Saldo del compte»). Sense saldo pots fer servir els botons «… amb el xat de Claude», que sí que fan servir la teva subscripció.':'Error de l\'API ('+res.status+'): '+m); }
   return j;
 }
 function peticioClaude(r){

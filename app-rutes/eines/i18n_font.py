@@ -393,6 +393,8 @@ FULL = [
 ("🔑 Obtenir una clau de Claude","🔑 Obtener una clave de Claude","🔑 Get a Claude API key","🔑 Obtenir une clé Claude","🔑 Ottieni una chiave Claude"),
 ("Saldo del compte","Saldo de la cuenta","Account balance","Solde du compte","Saldo dell'account"),
 ("Fitxes","Fichas","Sheets","Fiches","Schede"),
+("Fer-ho amb el xat de Claude (sense clau d'API)","Hacerlo con el chat de Claude (sin clave de API)","Do it with the Claude chat (no API key)","Le faire avec le chat de Claude (sans clé API)","Farlo con la chat di Claude (senza chiave API)"),
+("Desar la info dels punts","Guardar la info de los puntos","Save the point info","Enregistrer les infos des points","Salva le info dei punti"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

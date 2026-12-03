@@ -368,7 +368,9 @@
 "Comprovar la clau": "Verifica la chiave",
 "🔑 Obtenir una clau de Claude": "🔑 Ottieni una chiave Claude",
 "Saldo del compte": "Saldo dell'account",
-"Fitxes": "Schede"
+"Fitxes": "Schede",
+"Fer-ho amb el xat de Claude (sense clau d'API)": "Farlo con la chat di Claude (senza chiave API)",
+"Desar la info dels punts": "Salva le info dei punti"
 },
 "glossari": {
 "obaga": "versante in ombra",
