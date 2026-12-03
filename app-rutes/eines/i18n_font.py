@@ -780,6 +780,8 @@ FULL = [
 ("Aparcament:", "Aparcamiento:", "Car park:", "Parking :", "Parcheggio:"),
 ("aparcament al mapa", "aparcamiento en el mapa", "car park on the map", "parking sur la carte", "parcheggio sulla mappa"),
 ("Aparcament al mapa (Google Maps)", "Aparcamiento en el mapa (Google Maps)", "Car park on the map (Google Maps)", "Parking sur la carte (Google Maps)", "Parcheggio sulla mappa (Google Maps)"),
+("Inici de la ruta", "Inicio de la ruta", "Start of the route", "Départ de l'itinéraire", "Partenza del percorso"),
+("Aparcament posat. Si us trobeu en aquest aparcament, escriu-ne el nom també a «Punt de trobada»; si el deixes buit, la trobada serà a l'inici de la ruta.", "Aparcamiento puesto. Si os encontráis en este aparcamiento, escribe su nombre también en «Punto de encuentro»; si lo dejas vacío, el encuentro será en el inicio de la ruta.", "Car park set. If you meet at this car park, type its name under «Meeting point» too; if you leave it empty, you'll meet at the start of the route.", "Parking défini. Si vous vous retrouvez à ce parking, indique aussi son nom dans « Point de rendez-vous » ; si tu le laisses vide, le rendez-vous sera au départ de l'itinéraire.", "Parcheggio impostato. Se vi incontrate in questo parcheggio, scrivine il nome anche in «Punto d'incontro»; se lo lasci vuoto, l'incontro sarà alla partenza del percorso."),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

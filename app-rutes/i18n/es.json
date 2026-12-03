@@ -702,7 +702,9 @@
 "Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l'aparcament.": "Aparcamiento puesto. Si el punto de encuentro es otro lugar, escríbelo en «Punto de encuentro»; si lo dejas vacío, el encuentro será en el aparcamiento.",
 "Aparcament:": "Aparcamiento:",
 "aparcament al mapa": "aparcamiento en el mapa",
-"Aparcament al mapa (Google Maps)": "Aparcamiento en el mapa (Google Maps)"
+"Aparcament al mapa (Google Maps)": "Aparcamiento en el mapa (Google Maps)",
+"Inici de la ruta": "Inicio de la ruta",
+"Aparcament posat. Si us trobeu en aquest aparcament, escriu-ne el nom també a «Punt de trobada»; si el deixes buit, la trobada serà a l'inici de la ruta.": "Aparcamiento puesto. Si os encontráis en este aparcamiento, escribe su nombre también en «Punto de encuentro»; si lo dejas vacío, el encuentro será en el inicio de la ruta."
 },
 "glossari": {
 "obaga": "umbría",

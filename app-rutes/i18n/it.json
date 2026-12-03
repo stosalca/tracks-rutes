@@ -702,7 +702,9 @@
 "Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l'aparcament.": "Parcheggio impostato. Se il punto d'incontro è un altro posto, scrivilo in «Punto d'incontro»; se lo lasci vuoto, l'incontro sarà al parcheggio.",
 "Aparcament:": "Parcheggio:",
 "aparcament al mapa": "parcheggio sulla mappa",
-"Aparcament al mapa (Google Maps)": "Parcheggio sulla mappa (Google Maps)"
+"Aparcament al mapa (Google Maps)": "Parcheggio sulla mappa (Google Maps)",
+"Inici de la ruta": "Partenza del percorso",
+"Aparcament posat. Si us trobeu en aquest aparcament, escriu-ne el nom també a «Punt de trobada»; si el deixes buit, la trobada serà a l'inici de la ruta.": "Parcheggio impostato. Se vi incontrate in questo parcheggio, scrivine il nome anche in «Punto d'incontro»; se lo lasci vuoto, l'incontro sarà alla partenza del percorso."
 },
 "glossari": {
 "obaga": "versante in ombra",

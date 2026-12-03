@@ -702,7 +702,9 @@
 "Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l'aparcament.": "Car park set. If the meeting point is somewhere else, type it under «Meeting point»; if you leave it empty, you'll meet at the car park.",
 "Aparcament:": "Car park:",
 "aparcament al mapa": "car park on the map",
-"Aparcament al mapa (Google Maps)": "Car park on the map (Google Maps)"
+"Aparcament al mapa (Google Maps)": "Car park on the map (Google Maps)",
+"Inici de la ruta": "Start of the route",
+"Aparcament posat. Si us trobeu en aquest aparcament, escriu-ne el nom també a «Punt de trobada»; si el deixes buit, la trobada serà a l'inici de la ruta.": "Car park set. If you meet at this car park, type its name under «Meeting point» too; if you leave it empty, you'll meet at the start of the route."
 },
 "glossari": {
 "obaga": "shady side",

@@ -9,8 +9,9 @@ const LC=window.LOC||'ca-ES', N=s=>'<span data-noi18n>'+esc(s)+'</span>', NT=h=>
 const gm=p=>`https://www.google.com/maps?q=${(+p[0]).toFixed(5)},${(+p[1]).toFixed(5)}`;
 const urlOk=u=>/^https?:\/\//.test(String(u||'').trim()), nrmT=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
 const aparcU=o=>urlOk(o.aparcurl)?String(o.aparcurl).trim():o.aparcLL?gm(o.aparcLL):'';
-const mateixLloc=o=>!!o.aparc&&(!String(o.trobada||'').trim()||nrmT(o.trobada)===nrmT(o.aparc)); // ens trobem al mateix aparcament
-const nomTrob=o=>String(o.trobada||'').trim()||String(o.aparc||'').trim();
+const mateixLloc=o=>!!o.aparc&&!!String(o.trobada||'').trim()&&nrmT(o.trobada)===nrmT(o.aparc); // ens trobem al mateix aparcament
+// sense punt de trobada escrit, la trobada és a l'inici de la ruta
+const nomTrob=o=>{ const t=String(o.trobada||'').trim(); if(t) return t; const w=RUTES[DIES[0]].wp[0], n=w?TX(nW(w)):''; return T('Inici de la ruta')+(n&&nrmT(n)!==nrmT(T('Inici'))?' ('+n+')':''); };
 // enllaç del punt de trobada: el seu; si és a l'aparcament, el de l'aparcament; si no, l'inici de la ruta
 const trobInfo=(o,ini)=>urlOk(o.troburl)?{u:String(o.troburl).trim(),propi:true}:mateixLloc(o)&&aparcU(o)?{u:aparcU(o),propi:true}:{u:gm(ini),propi:false};
 const F0={empresa:'Petjada',guia:(window.CONF&&CONF.guiaNom)||'',gtel:(window.CONF&&CONF.guiaTel)||'',titulacio:'Guia de muntanya',persones:6,preu:50,iva:true,ivaPct:21,
@@ -126,7 +127,7 @@ $('fx-park').onclick=async()=>{ const b=$('fx-park'), ll=$('fx-park-ll'), ini=RU
   const nomP=x=>(x.nom||T('Aparcament'))+(x.lloc?' ('+x.lloc+')':'');
   const etq=x=>x.cli?`<span style="color:#a05a00">🍽️ ${x.negoci?Tf('probablement només per a clients de {}',esc(x.negoci)):T('probablement només per a clients')}</span>`:x.pub?`<span style="color:#2e7d32">✅ ${T('públic')}</span>`:'';
   ll.innerHTML=`<p class="nota">${T('Aparcaments d\'OpenStreetMap a prop de l\'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca\'n un per posar-lo com a punt de trobada (comprova\'l al reconeixement):')}</p>`+S.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><button class="btn s" data-i="${i}" style="flex:1;text-align:left;margin:0"><b data-noi18n>🅿️ ${esc(nomP(x))}</b><br><small>${Tf('a {} de l\'inici',dist(x.d))}${x.cap?' · '+Tf('{} places',esc(x.cap)):''}${x.fee==='yes'?' · '+T('de pagament'):x.fee==='no'?' · '+T('gratuït'):''}${tipus[x.tip]?' · '+T(tipus[x.tip]):''}${etq(x)?' · '+etq(x):''}</small></button><a class="btn s" href="${gm(x.ll)}" target="_blank" rel="noopener" style="flex:none;margin:0;text-decoration:none">${T('Mapa')}</a></div>`).join('')+gmP;
-  ll.querySelectorAll('button[data-i]').forEach(bt=>bt.onclick=()=>{ const x=S[+bt.dataset.i]; $('fx-aparc').value=nomP(x); $('fx-aparcurl').value=`https://www.google.com/maps/search/?api=1&query=${x.ll[0].toFixed(6)},${x.ll[1].toFixed(6)}`; RUTA.fitxa=Object.assign(llegeixF(),{aparcLL:[+x.ll[0].toFixed(6),+x.ll[1].toFixed(6)],trobLL:null}); desaF(); pintaTrobLL(); ll.innerHTML=''; $('fx-log').textContent=T('Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l\'aparcament.'); });
+  ll.querySelectorAll('button[data-i]').forEach(bt=>bt.onclick=()=>{ const x=S[+bt.dataset.i]; $('fx-aparc').value=nomP(x); $('fx-aparcurl').value=`https://www.google.com/maps/search/?api=1&query=${x.ll[0].toFixed(6)},${x.ll[1].toFixed(6)}`; RUTA.fitxa=Object.assign(llegeixF(),{aparcLL:[+x.ll[0].toFixed(6),+x.ll[1].toFixed(6)],trobLL:null}); desaF(); pintaTrobLL(); ll.innerHTML=''; $('fx-log').textContent=T('Aparcament posat. Si us trobeu en aquest aparcament, escriu-ne el nom també a «Punt de trobada»; si el deixes buit, la trobada serà a l\'inici de la ruta.'); });
   b.disabled=false; };
 
 // ---------- imatge de capçalera: fotos lliures de Wikimedia Commons a prop de la ruta, o una foto pròpia ----------

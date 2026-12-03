@@ -702,7 +702,9 @@
 "Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l'aparcament.": "Parking défini. Si le point de rendez-vous est ailleurs, indique-le dans « Point de rendez-vous » ; si tu le laisses vide, le rendez-vous sera au parking.",
 "Aparcament:": "Parking :",
 "aparcament al mapa": "parking sur la carte",
-"Aparcament al mapa (Google Maps)": "Parking sur la carte (Google Maps)"
+"Aparcament al mapa (Google Maps)": "Parking sur la carte (Google Maps)",
+"Inici de la ruta": "Départ de l'itinéraire",
+"Aparcament posat. Si us trobeu en aquest aparcament, escriu-ne el nom també a «Punt de trobada»; si el deixes buit, la trobada serà a l'inici de la ruta.": "Parking défini. Si vous vous retrouvez à ce parking, indique aussi son nom dans « Point de rendez-vous » ; si tu le laisses vide, le rendez-vous sera au départ de l'itinéraire."
 },
 "glossari": {
 "obaga": "ubac",
