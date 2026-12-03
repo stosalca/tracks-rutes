@@ -695,7 +695,14 @@
 "Si la foto no hi cap sencera, què es manté": "Si la foto no cabe entera, qué se mantiene",
 "La part de dalt": "La parte de arriba",
 "El mig": "El centro",
-"La part de baix": "La parte de abajo"
+"La part de baix": "La parte de abajo",
+"Aparcament (si és un altre lloc o per indicar on deixar el cotxe)": "Aparcamiento (si es otro lugar o para indicar dónde dejar el coche)",
+"Enllaç de l'aparcament (Google Maps)": "Enlace del aparcamiento (Google Maps)",
+"Coordenades de l'aparcament": "Coordenadas del aparcamiento",
+"Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l'aparcament.": "Aparcamiento puesto. Si el punto de encuentro es otro lugar, escríbelo en «Punto de encuentro»; si lo dejas vacío, el encuentro será en el aparcamiento.",
+"Aparcament:": "Aparcamiento:",
+"aparcament al mapa": "aparcamiento en el mapa",
+"Aparcament al mapa (Google Maps)": "Aparcamiento en el mapa (Google Maps)"
 },
 "glossari": {
 "obaga": "umbría",

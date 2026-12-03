@@ -773,6 +773,13 @@ FULL = [
 ("La part de dalt", "La parte de arriba", "The top", "Le haut", "La parte alta"),
 ("El mig", "El centro", "The middle", "Le milieu", "Il centro"),
 ("La part de baix", "La parte de abajo", "The bottom", "Le bas", "La parte bassa"),
+("Aparcament (si és un altre lloc o per indicar on deixar el cotxe)", "Aparcamiento (si es otro lugar o para indicar dónde dejar el coche)", "Car park (if it's a different place, or to say where to leave the car)", "Parking (si c'est un autre endroit, ou pour indiquer où laisser la voiture)", "Parcheggio (se è un altro posto o per indicare dove lasciare l'auto)"),
+("Enllaç de l'aparcament (Google Maps)", "Enlace del aparcamiento (Google Maps)", "Car park link (Google Maps)", "Lien du parking (Google Maps)", "Link del parcheggio (Google Maps)"),
+("Coordenades de l'aparcament", "Coordenadas del aparcamiento", "Car park coordinates", "Coordonnées du parking", "Coordinate del parcheggio"),
+("Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l'aparcament.", "Aparcamiento puesto. Si el punto de encuentro es otro lugar, escríbelo en «Punto de encuentro»; si lo dejas vacío, el encuentro será en el aparcamiento.", "Car park set. If the meeting point is somewhere else, type it under «Meeting point»; if you leave it empty, you'll meet at the car park.", "Parking défini. Si le point de rendez-vous est ailleurs, indique-le dans « Point de rendez-vous » ; si tu le laisses vide, le rendez-vous sera au parking.", "Parcheggio impostato. Se il punto d'incontro è un altro posto, scrivilo in «Punto d'incontro»; se lo lasci vuoto, l'incontro sarà al parcheggio."),
+("Aparcament:", "Aparcamiento:", "Car park:", "Parking :", "Parcheggio:"),
+("aparcament al mapa", "aparcamiento en el mapa", "car park on the map", "parking sur la carte", "parcheggio sulla mappa"),
+("Aparcament al mapa (Google Maps)", "Aparcamiento en el mapa (Google Maps)", "Car park on the map (Google Maps)", "Parking sur la carte (Google Maps)", "Parcheggio sulla mappa (Google Maps)"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

@@ -7,7 +7,12 @@ const T=s=>(window.t?window.t(s):s), TX=s=>(window.tx?window.tx(s):s);
 const Tf=(s,...a)=>{ let i=0; return T(s).replace(/\{\}/g,()=>{ const v=a[i++]; return v==null?'':v; }); };
 const LC=window.LOC||'ca-ES', N=s=>'<span data-noi18n>'+esc(s)+'</span>', NT=h=>'<span data-noi18n>'+h+'</span>';
 const gm=p=>`https://www.google.com/maps?q=${(+p[0]).toFixed(5)},${(+p[1]).toFixed(5)}`;
-const trobU=(o,ini)=>/^https?:\/\//.test(String(o.troburl||'').trim())?String(o.troburl).trim():gm(o.trobLL||ini);
+const urlOk=u=>/^https?:\/\//.test(String(u||'').trim()), nrmT=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
+const aparcU=o=>urlOk(o.aparcurl)?String(o.aparcurl).trim():o.aparcLL?gm(o.aparcLL):'';
+const mateixLloc=o=>!!o.aparc&&(!String(o.trobada||'').trim()||nrmT(o.trobada)===nrmT(o.aparc)); // ens trobem al mateix aparcament
+const nomTrob=o=>String(o.trobada||'').trim()||String(o.aparc||'').trim();
+// enllaç del punt de trobada: el seu; si és a l'aparcament, el de l'aparcament; si no, l'inici de la ruta
+const trobInfo=(o,ini)=>urlOk(o.troburl)?{u:String(o.troburl).trim(),propi:true}:mateixLloc(o)&&aparcU(o)?{u:aparcU(o),propi:true}:{u:gm(ini),propi:false};
 const F0={empresa:'Petjada',guia:(window.CONF&&CONF.guiaNom)||'',gtel:(window.CONF&&CONF.guiaTel)||'',titulacio:'Guia de muntanya',persones:6,preu:50,iva:true,ivaPct:21,
   trobada:'',htrobada:'',nivell:'',
   puntual:'Si us plau, sigueu puntuals a l\'hora de trobada: l\'aparcament s\'omple de seguida (sobretot els caps de setmana) i, si arribeu tard, potser haureu d\'aparcar lluny. Recomanem arribar-hi 10–15 minuts abans. Si us endarreriu, truqueu al guia.',
@@ -23,10 +28,11 @@ const DEFL=[["Si us plau, sigueu puntuals a l'hora de trobada: l'aparcament s'om
 if(DIES.length>1) F0.material+='\nFrontal amb piles';
 const DIX=['ca','es','en','fr','it'].indexOf(window.LANG||'ca'), nrmL=t=>String(t).trim().replace(/\s+/g,' ').toLowerCase(), DEFM=new Map(); DEFL.forEach((r,i)=>r.forEach(v=>DEFM.set(nrmL(v),i)));
 const defIdioma=l=>{ const i=DEFM.get(nrmL(l)); return i==null?l:DEFL[i][DIX<0?0:DIX]; };
-const fx=()=>{ const o=Object.assign({},F0,RUTA.fitxa||{}); if(DIES.length<2) o.material=String(o.material||'').split('\n').filter(l=>DEFM.get(nrmL(l))!==DEFL.length-1).join('\n');
+const fx=()=>{ const o=Object.assign({},F0,RUTA.fitxa||{});
+  if(o.trobLL&&!o.aparcLL){ o.aparcLL=o.trobLL; o.aparc=o.aparc||o.trobada||''; if(/maps\/search\/\?api=1&query=/.test(o.troburl||'')){ o.aparcurl=o.aparcurl||o.troburl; o.troburl=''; } o.trobLL=null; } if(DIES.length<2) o.material=String(o.material||'').split('\n').filter(l=>DEFM.get(nrmL(l))!==DEFL.length-1).join('\n');
   ['puntual','inclou','noinclou','material','menjar','condicions','grup','titulacio'].forEach(k=>{ if(typeof o[k]==='string') o[k]=o[k].split('\n').map(defIdioma).join('\n'); }); return o; };
 const camps=[['empresa','Empresa'],['guia','Guia'],['gtel','Telèfon del guia'],['titulacio','Titulació'],['persones','Persones','number'],['preu','Preu per persona (€)','number'],
-  ['trobada','Punt de trobada'],['troburl','Enllaç del punt de trobada (Google Maps)','url'],['htrobada','Hora de trobada','time'],['nivell','Nivell (buit = automàtic)']];
+  ['trobada','Punt de trobada'],['troburl','Enllaç del punt de trobada (Google Maps)','url'],['htrobada','Hora de trobada','time'],['aparc','Aparcament (si és un altre lloc o per indicar on deixar el cotxe)'],['aparcurl','Enllaç de l\'aparcament (Google Maps)','url'],['nivell','Nivell (buit = automàtic)']];
 const arees=[['puntual','Avís de puntualitat (surt destacat a la fitxa del client)'],['inclou','Inclou'],['noinclou','No inclou'],['material','Material personal'],['menjar','Menjar i aigua'],['condicions','Condicions i cancel·lació'],
   ['c1','Pla C1 · alternativa si no es pot fer la ruta (on, horaris, telèfons, reserves, logística)'],['c2','Pla C2 · segona alternativa'],['notes','Notes per al guia (només a la fitxa tècnica)'],['grup','Material de grup del guia']];
 
@@ -79,10 +85,10 @@ sec.addEventListener('change',desaF); sec.addEventListener('input',total);
 omple();
 
 // ---------- punt de trobada: aparcaments a prop de l'inici de la ruta (OpenStreetMap) ----------
-$('fx-troburl').placeholder='https://maps.app.goo.gl/…'; $('fx-troburl').closest('label').insertAdjacentHTML('afterend','<div class="botons" style="margin:2px 0 4px"><button class="btn s" id="fx-park">🅿️ Buscar aparcaments a prop de l\'inici</button></div><div id="fx-park-ll"></div><p class="nota" id="fx-park-sel"></p>');
-function pintaTrobLL(){ const o=fx(), el=$('fx-park-sel'); if(!o.trobLL){ el.innerHTML=''; return; }
-  el.innerHTML=`📍 ${T('El punt de trobada té coordenades pròpies')} (${o.trobLL[0].toFixed(5)}, ${o.trobLL[1].toFixed(5)}): <a href="${gm(o.trobLL)}" target="_blank" rel="noopener">${T('veure-ho al mapa')}</a> · <a href="#" id="fx-park-x">${T('treure-les')}</a>`;
-  $('fx-park-x').onclick=e=>{ e.preventDefault(); $('fx-troburl').value=''; RUTA.fitxa=Object.assign(llegeixF(),{trobLL:null}); desaF(); pintaTrobLL(); }; }
+$('fx-troburl').placeholder='https://maps.app.goo.gl/…'; $('fx-aparcurl').placeholder='https://maps.app.goo.gl/…'; $('fx-aparcurl').closest('label').insertAdjacentHTML('afterend','<div class="botons" style="margin:2px 0 4px"><button class="btn s" id="fx-park">🅿️ Buscar aparcaments a prop de l\'inici</button></div><div id="fx-park-ll"></div><p class="nota" id="fx-park-sel"></p>');
+function pintaTrobLL(){ const o=fx(), el=$('fx-park-sel'); if(!o.aparcLL){ el.innerHTML=''; return; }
+  el.innerHTML=`🅿️ ${T('Coordenades de l\'aparcament')} (${o.aparcLL[0].toFixed(5)}, ${o.aparcLL[1].toFixed(5)}): <a href="${gm(o.aparcLL)}" target="_blank" rel="noopener">${T('veure-ho al mapa')}</a> · <a href="#" id="fx-park-x">${T('treure-les')}</a>`;
+  $('fx-park-x').onclick=e=>{ e.preventDefault(); $('fx-aparcurl').value=''; RUTA.fitxa=Object.assign(llegeixF(),{aparcLL:null,trobLL:null}); desaF(); pintaTrobLL(); }; }
 pintaTrobLL();
 $('fx-park').onclick=async()=>{ const b=$('fx-park'), ll=$('fx-park-ll'), ini=RUTES[DIES[0]].pts[0], la=ini[0], lo=ini[1]; b.disabled=true; ll.innerHTML=`<p class="nota">${T('Buscant aparcaments…')}</p>`;
   const tipus={surface:'a l\'aire lliure',underground:'soterrani','multi-storey':'en altura',street_side:'al costat de la via',lane:'a la vora de la carretera',layby:'apartador'};
@@ -120,7 +126,7 @@ $('fx-park').onclick=async()=>{ const b=$('fx-park'), ll=$('fx-park-ll'), ini=RU
   const nomP=x=>(x.nom||T('Aparcament'))+(x.lloc?' ('+x.lloc+')':'');
   const etq=x=>x.cli?`<span style="color:#a05a00">🍽️ ${x.negoci?Tf('probablement només per a clients de {}',esc(x.negoci)):T('probablement només per a clients')}</span>`:x.pub?`<span style="color:#2e7d32">✅ ${T('públic')}</span>`:'';
   ll.innerHTML=`<p class="nota">${T('Aparcaments d\'OpenStreetMap a prop de l\'inici: primer els públics i els més propers; els de restaurants, hotels o botigues, al final. Toca\'n un per posar-lo com a punt de trobada (comprova\'l al reconeixement):')}</p>`+S.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><button class="btn s" data-i="${i}" style="flex:1;text-align:left;margin:0"><b data-noi18n>🅿️ ${esc(nomP(x))}</b><br><small>${Tf('a {} de l\'inici',dist(x.d))}${x.cap?' · '+Tf('{} places',esc(x.cap)):''}${x.fee==='yes'?' · '+T('de pagament'):x.fee==='no'?' · '+T('gratuït'):''}${tipus[x.tip]?' · '+T(tipus[x.tip]):''}${etq(x)?' · '+etq(x):''}</small></button><a class="btn s" href="${gm(x.ll)}" target="_blank" rel="noopener" style="flex:none;margin:0;text-decoration:none">${T('Mapa')}</a></div>`).join('')+gmP;
-  ll.querySelectorAll('button[data-i]').forEach(bt=>bt.onclick=()=>{ const x=S[+bt.dataset.i]; $('fx-trobada').value=nomP(x); $('fx-troburl').value=`https://www.google.com/maps/search/?api=1&query=${x.ll[0].toFixed(6)},${x.ll[1].toFixed(6)}`; RUTA.fitxa=Object.assign(llegeixF(),{trobLL:[+x.ll[0].toFixed(6),+x.ll[1].toFixed(6)]}); desaF(); pintaTrobLL(); ll.innerHTML=''; $('fx-log').textContent=T('Punt de trobada posat. A la fitxa del client l\'enllaç del mapa portarà a l\'aparcament.'); });
+  ll.querySelectorAll('button[data-i]').forEach(bt=>bt.onclick=()=>{ const x=S[+bt.dataset.i]; $('fx-aparc').value=nomP(x); $('fx-aparcurl').value=`https://www.google.com/maps/search/?api=1&query=${x.ll[0].toFixed(6)},${x.ll[1].toFixed(6)}`; RUTA.fitxa=Object.assign(llegeixF(),{aparcLL:[+x.ll[0].toFixed(6),+x.ll[1].toFixed(6)],trobLL:null}); desaF(); pintaTrobLL(); ll.innerHTML=''; $('fx-log').textContent=T('Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l\'aparcament.'); });
   b.disabled=false; };
 
 // ---------- imatge de capçalera: fotos lliures de Wikimedia Commons a prop de la ruta, o una foto pròpia ----------
@@ -292,14 +298,16 @@ function gpxLink(D,guia){ const multi=D.length>1, trks=[], wps=[];
   return `<p class="gpxl"><a href="data:application/gpx+xml;charset=utf-8,${encodeURIComponent(txt)}" download="${fn}">${T('⬇ Descarregar el track (GPX)')}</a> <span class="nota">${T(guia?'pla A, plans B i A+, amb els punts de pas com a waypoints':'amb els punts de pas com a waypoints')} · ${T('per a TwoNav, Wikiloc, Komoot…')}</span></p>`; }
 const infoD=x=>`${f1(x.km)} km · +${Math.round(x.up)} / −${Math.round(x.dn)} m · ${Tf('{} de marxa',hm0(x.h))}${x.hp?' + '+Tf('{} de parades',hm0(x.hp)):''} · ${Tf('punt més alt {} m',Math.round(x.zmax))}${x.sol?' · '+Tf('posta de sol {}',x.sol.posta):''}`;
 async function fitxaClient(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=T(o.nivell||nivellAuto(D)), d0=D[0], ini=d0.q.p[0], IM=await imgCapcalera();
-  const ll=o.trobLL||ini, maps=trobU(o,ini), propi=!!(o.trobLL||String(o.troburl||'').trim());
+  const TI=trobInfo(o,ini), maps=TI.u, propi=TI.propi, AU=aparcU(o);
   const kvH=`<div><span>${T('Trobada')}</span><b>${esc(o.htrobada||'—')}</b></div><div><span>${T('Sortida a peu')}</span><b>${esc(d0.d.sortida||'09:00')}</b></div><div><span>${T('Durada aprox.')}</span><b>${hm0(D.reduce((a,x)=>a+x.h+x.hp,0))}</b></div><div><span>${T('Grup')}</span><b>${Tf('fins a {} pers.',o.persones)}</b></div>
     <div><span>${T('Distància')}</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>${T('Desnivell')}</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))} m</b></div><div><span>${T('Temps de marxa')}</span><b>${hm0(D.reduce((a,x)=>a+x.h,0))}</b></div><div><span>${T('Nivell')}</span><b>${esc(niv)}</b></div>`;
   const capT=`<div><div class="em">${N(o.empresa)}</div><h1>${N(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><b>${Tf('{} € / persona',esc(String(o.preu).replace('.',',')))}</b><br><small>${o.iva?T('IVA inclòs'):Tf('+ IVA ({} %)',o.ivaPct)}</small></div>`;
   // amb foto: la foto sencera, el títol a dalt i les dades clau a sobre de la part de baix, desenfocada
   let h=IM?`<div class="capf"><img src="${IM.src}" alt=""><div class="capt">${capT}</div><div class="kv kvo">${kvH}</div></div>${IM.credit?`<p class="nota" style="text-align:right;margin:2px 0 0">${esc(IM.credit)}</p>`:''}`
     :`<div class="cap">${capT}</div><div class="kv">${kvH}</div>`;
-  h+=`<div class="caixa"><b>${T('Punt de trobada:')}</b> ${o.trobada?N(o.trobada):T('per confirmar')}${o.htrobada?' · '+Tf('a les {}',esc(o.htrobada)):''} · <a href="${maps}">${T(propi?'punt de trobada al mapa':'inici de la ruta al mapa')}</a>${o.trobLL||!propi?` (${ll[0].toFixed(5)}, ${ll[1].toFixed(5)})`:''}${propi?` · <a href="${gm(ini)}">${T('inici de la ruta al mapa')}</a>`:''}</div>`;
+  h+=`<div class="caixa"><b>📍 ${T('Punt de trobada:')}</b> ${nomTrob(o)?N(nomTrob(o)):T('per confirmar')}${o.htrobada?' · '+Tf('a les {}',esc(o.htrobada)):''} · <a href="${maps}">${T(propi?'punt de trobada al mapa':'inici de la ruta al mapa')}</a>${!propi?` (${ini[0].toFixed(5)}, ${ini[1].toFixed(5)})`:''}`+
+    (o.aparc&&!mateixLloc(o)?`<br><b>🅿️ ${T('Aparcament:')}</b> ${N(o.aparc)}${AU?` · <a href="${AU}">${T('aparcament al mapa')}</a>`:''}`:'')+
+    (propi?` · <a href="${gm(ini)}">${T('inici de la ruta al mapa')}</a>`:'')+`</div>`;
   h+=`<div class="caixa" style="border:2px solid #c0392b;background:#fdecea"><b>⏰ ${T('Puntualitat:')}</b> ${esc(String(o.puntual||'').trim()||TX(F0.puntual)).replace(/\n/g,'<br>')}</div>`;
   h+=gpxLink(D,false);
   for(const x of D){ h+=`<h2>${D.length>1?Tf('Dia {}',x.idx+1)+' · ':''}${N(x.d.titol)}</h2><p><b>${dataLlarga(x.data)}</b> · ${infoD(x)}</p>`;
@@ -318,7 +326,7 @@ async function fitxaGuia(){ const o=llegeixF(), D=totsDies(), p=preus(o), niv=o.
   let h=`<div class="cap"><div><div class="em">${N(o.empresa)} · ${T('fitxa tècnica del guia')}</div><h1>${N(RUTA.nom)}</h1><small>${D.map(x=>dataLlarga(x.data)).join(' · ')}</small></div><div style="text-align:right"><small>Guia</small><br><b>${N(o.guia||'—')}</b><br><small>${N(o.titulacio)}${o.gtel?' · '+esc(o.gtel):''}</small></div></div>`;
   h+=`<div class="kv"><div><span>Grup</span><b>${o.persones} pers.</b></div><div><span>Preu / persona</span><b>${eur(p.pp)}</b></div><div><span>Total grup</span><b>${eur(p.tot)}</b></div><div><span>Base + IVA ${o.ivaPct} %</span><b>${eur(p.base)} + ${eur(p.iv)}</b></div>
     <div><span>Trobada</span><b>${esc(o.htrobada||'—')}</b></div><div><span>Nivell</span><b>${esc(niv)}</b></div><div><span>Total</span><b>${f1(D.reduce((a,x)=>a+x.km,0))} km</b></div><div><span>Desnivell</span><b>+${Math.round(D.reduce((a,x)=>a+x.up,0))} / −${Math.round(D.reduce((a,x)=>a+x.dn,0))}</b></div></div>`;
-  h+=`<p class="nota">${NT(T("Temps: MIDE (3,5 km/h en pla, 300 m/h de pujada, 400 m/h de baixada, el màxim dels dos) × 1,2 per al grup. Desnivells amb filtre de 5 m. Hora límit: hora prevista + marge (1 h 30, o menys si no s'arribaria a l'hora objectiu).")+' '+T('Punt de trobada:')+' ')}${o.trobada?N(o.trobada):NT(T('per confirmar'))}${o.trobLL||String(o.troburl||'').trim()?` (<a href="${trobU(o,o.trobLL||[0,0])}">${NT(T('Mapa'))}</a>)`:''}.</p>`;
+  h+=`<p class="nota">${NT(T("Temps: MIDE (3,5 km/h en pla, 300 m/h de pujada, 400 m/h de baixada, el màxim dels dos) × 1,2 per al grup. Desnivells amb filtre de 5 m. Hora límit: hora prevista + marge (1 h 30, o menys si no s'arribaria a l'hora objectiu).")+' '+T('Punt de trobada:')+' ')}${nomTrob(o)?N(nomTrob(o)):NT(T('per confirmar'))}${trobInfo(o,[0,0]).propi?` (<a href="${trobInfo(o,[0,0]).u}">${NT(T('Mapa'))}</a>)`:''}.${o.aparc&&!mateixLloc(o)?` ${NT(T('Aparcament:'))} ${N(o.aparc)}${aparcU(o)?` (<a href="${aparcU(o)}">${NT(T('Mapa'))}</a>)`:''}.`:''}</p>`;
   h+=gpxLink(D,true);
   for(const [i,x] of D.entries()){ h+=`<h2${i?' class="salt"':''}>${D.length>1?'Dia '+(x.idx+1)+' · ':''}${N(x.d.titol)}</h2>
     <p><b>${dataLlarga(x.data)}</b> · ${NT(Tf("sortida {} · hora objectiu d'arribada {} · arribada prevista {}",esc(x.d.sortida||'09:00'),esc(x.obj),rel(x.arr))+(x.sol?' · '+Tf('sol: surt {}, es pon {}',x.sol.surt,x.sol.posta):''))}</p>
@@ -361,7 +369,7 @@ $('fx-cli').onclick=async()=>{ desaF(); const lg=$('fx-log'); lg.textContent='Pr
     const file=new File([blob],nom,{type:'application/pdf'}), o=r.o, dates=r.D.map(x=>dataLlarga(x.data)).join(' · ');
     const base=carpetaRuta(RUTA), pdfU=pagesUrl(base+'fitxa-client.pdf');
     const tok=!!((typeof ghConf==='function'&&ghConf().token)||'').trim();
-    const text=x=>`${RUTA.nom}\n${dates}${o.htrobada?' · '+Tf('trobada a les {}',o.htrobada):''}\n\n📄 ${T('Fitxa de la sortida')}${x?': '+pdfU:' ('+T('PDF adjunt')+')'}\n📍 ${T('Punt de trobada')}${o.trobada?' ('+o.trobada+')':''}: ${r.maps}\n⬇️ ${T('Track GPX')}: ${r.gpxU}\n\n${T("Si us plau, sigueu puntuals: l'aparcament s'omple de seguida.")}`;
+    const text=x=>`${RUTA.nom}\n${dates}${o.htrobada?' · '+Tf('trobada a les {}',o.htrobada):''}\n\n📄 ${T('Fitxa de la sortida')}${x?': '+pdfU:' ('+T('PDF adjunt')+')'}\n📍 ${T('Punt de trobada')}${nomTrob(o)?' ('+nomTrob(o)+')':''}: ${r.maps}${o.aparc&&!mateixLloc(o)?`\n🅿️ ${T('Aparcament')} (${o.aparc})${aparcU(o)?': '+aparcU(o):''}`:''}\n⬇️ ${T('Track GPX')}: ${r.gpxU}\n\n${T("Si us plau, sigueu puntuals: l'aparcament s'omple de seguida.")}`;
     lg.innerHTML=`<b>${esc(nom)}</b> a punt (A4, una pàgina).`+(r.cabut?'':' <b>Hi ha massa text per a una pàgina:</b> escurça les llistes o les condicions.')+
       `<div class="botons" style="margin-top:6px"><button class="btn t" id="fx-wa">Compartir per WhatsApp…</button><a class="btn s" id="fx-dl" href="${u}" download="${esc(nom)}" style="text-decoration:none;text-align:center">Descarregar el PDF</a><a class="btn s" href="${u}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Obrir</a></div>`+
       `<div class="botons"><a class="btn s" id="fx-wat" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Enviar només el missatge amb els enllaços</a></div><p class="nota" id="fx-wan"></p>`;
@@ -441,18 +449,18 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
   const txt=(t,x,top,f,s,col,opt)=>{ pg.drawText(pdfTxt(t),{x,y:Y(top)-s*0.8,size:s,font:f,color:col||C.negre,...(opt||{})}); };
   const link=(x,top,w,h,url)=>{ const a=doc.context.obj({Type:'Annot',Subtype:'Link',Rect:[x,Y(top+h),x+w,Y(top)],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PL.PDFString.of(url)}}); pg.node.addAnnot(doc.context.register(a)); };
   const items=t=>String(t||'').split('\n').map(x=>x.trim().replace(/^[-•·]\s*/,'')).filter(Boolean);
-  const maps=trobU(o,ini), propi=!!(o.trobLL||String(o.troburl||'').trim()), gpxU=pagesUrl(carpetaRuta(RUTA)+gpxClientNom());
+  const TI=trobInfo(o,ini), maps=TI.u, propi=TI.propi, AU=aparcU(o), apD=!!o.aparc&&!mateixLloc(o), gpxU=pagesUrl(carpetaRuta(RUTA)+gpxClientNom());
   const nD=D.length, colW=(W-(nD-1)*10)/nD;
   const infoDia=x=>`${nD>1?'':dataLlarga(x.data)+' · '}`+infoD(x).replace(/−/g,'-');
-  const PT=T('Punt de trobada:'), PU=T('Puntualitat:');
+  const PT=T('Punt de trobada:'), PU=T('Puntualitat:'), PK=T('Aparcament:');
   // ---- mesures de cada bloc segons la mida de la lletra ----
   const imR=IM?await ratioImg(IM.src):0, KVH=30, KVP=7; // amb foto, les dades clau van a sobre de la foto
   function bloc(fs){ const lh=fs*1.3, r={};
     r.kv=30;
     const tw=(W-8)/2-16;
-    r.trob=wrap(`${PT} ${o.trobada||T('per confirmar')}${o.htrobada?' · '+Tf('a les {}',o.htrobada):''}`,F,fs,tw);
+    r.trob=wrap(`${PT} ${nomTrob(o)||T('per confirmar')}${o.htrobada?' · '+Tf('a les {}',o.htrobada):''}`,F,fs,tw); r.aparc=apD?wrap(`${PK} ${o.aparc}`,F,fs,tw):[];
     r.punt=wrap(PU+' '+(String(o.puntual||'').trim()||TX(F0.puntual)),F,fs,tw);
-    r.hTP=Math.max(r.trob.length+1,r.punt.length)*lh+12;
+    r.hTP=Math.max(r.trob.length+1+(r.aparc.length?r.aparc.length+(AU?1:0):0),r.punt.length)*lh+12;
     const cw=(W-2*12)/3, ll=t=>items(t).reduce((a,x)=>a+wrap(x,F,fs,cw-9).length,0)*lh;
     r.cols=[ [[T('Inclou'),o.inclou],[T('No inclou'),o.noinclou]], [[T('Material personal'),o.material]], [[T('Menjar i aigua'),o.menjar]] ];
     r.cw=cw; r.hCols=Math.max(...r.cols.map(c=>c.reduce((a,[,t])=>a+fs*1.5+6+ll(t)+4,0)));
@@ -503,7 +511,9 @@ async function fitxaClientPDF(extra,pas){ extra=extra||0; pas=pas||0; const PL=a
   // ---- trobada i puntualitat ----
   { const bw=(W-8)/2, h=B.hTP; pg.drawRectangle({x:M,y:Y(t+h),width:bw,height:h,borderColor:C.gran,borderWidth:1.2});
     let tt=t+6; B.trob.forEach((l,i)=>{ if(i===0&&l.startsWith(PT)){ txt(PT,M+8,tt,FB,fs); txt(l.slice(PT.length),M+8+amp(PT,FB,fs),tt,F,fs); } else txt(l,M+8,tt,F,fs); tt+=lh; });
-    const lt='> '+T(propi?'Punt de trobada al mapa (Google Maps)':'Inici de la ruta al mapa (Google Maps)'); txt(lt,M+8,tt,FB,fs,C.gran); link(M+8,tt-1,amp(lt,FB,fs),lh,maps);
+    const lt='> '+T(propi?'Punt de trobada al mapa (Google Maps)':'Inici de la ruta al mapa (Google Maps)'); txt(lt,M+8,tt,FB,fs,C.gran); link(M+8,tt-1,amp(lt,FB,fs),lh,maps); tt+=lh;
+    B.aparc.forEach((l,i)=>{ if(i===0&&l.startsWith(PK)){ txt(PK,M+8,tt,FB,fs); txt(l.slice(PK.length),M+8+amp(PK,FB,fs),tt,F,fs); } else txt(l,M+8,tt,F,fs); tt+=lh; });
+    if(B.aparc.length&&AU){ const la='> '+T('Aparcament al mapa (Google Maps)'); txt(la,M+8,tt,FB,fs,C.gran); link(M+8,tt-1,amp(la,FB,fs),lh,AU); }
     pg.drawRectangle({x:M+bw+8,y:Y(t+h),width:bw,height:h,color:C.rosa,borderColor:C.verm,borderWidth:1.6});
     tt=t+6; B.punt.forEach((l,i)=>{ if(i===0&&l.startsWith(PU)){ txt(PU,M+bw+16,tt,FB,fs,C.verm); txt(l.slice(PU.length),M+bw+16+amp(PU,FB,fs),tt,F,fs); } else txt(l,M+bw+16,tt,F,fs); tt+=lh; }); }
   t+=B.hTP+8;

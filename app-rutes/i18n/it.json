@@ -695,7 +695,14 @@
 "Si la foto no hi cap sencera, què es manté": "Se la foto non entra intera, cosa mantenere",
 "La part de dalt": "La parte alta",
 "El mig": "Il centro",
-"La part de baix": "La parte bassa"
+"La part de baix": "La parte bassa",
+"Aparcament (si és un altre lloc o per indicar on deixar el cotxe)": "Parcheggio (se è un altro posto o per indicare dove lasciare l'auto)",
+"Enllaç de l'aparcament (Google Maps)": "Link del parcheggio (Google Maps)",
+"Coordenades de l'aparcament": "Coordinate del parcheggio",
+"Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l'aparcament.": "Parcheggio impostato. Se il punto d'incontro è un altro posto, scrivilo in «Punto d'incontro»; se lo lasci vuoto, l'incontro sarà al parcheggio.",
+"Aparcament:": "Parcheggio:",
+"aparcament al mapa": "parcheggio sulla mappa",
+"Aparcament al mapa (Google Maps)": "Parcheggio sulla mappa (Google Maps)"
 },
 "glossari": {
 "obaga": "versante in ombra",

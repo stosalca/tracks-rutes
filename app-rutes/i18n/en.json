@@ -695,7 +695,14 @@
 "Si la foto no hi cap sencera, què es manté": "If the photo doesn't fit whole, what to keep",
 "La part de dalt": "The top",
 "El mig": "The middle",
-"La part de baix": "The bottom"
+"La part de baix": "The bottom",
+"Aparcament (si és un altre lloc o per indicar on deixar el cotxe)": "Car park (if it's a different place, or to say where to leave the car)",
+"Enllaç de l'aparcament (Google Maps)": "Car park link (Google Maps)",
+"Coordenades de l'aparcament": "Car park coordinates",
+"Aparcament posat. Si el punt de trobada és un altre lloc, escriu-lo a «Punt de trobada»; si el deixes buit, la trobada serà a l'aparcament.": "Car park set. If the meeting point is somewhere else, type it under «Meeting point»; if you leave it empty, you'll meet at the car park.",
+"Aparcament:": "Car park:",
+"aparcament al mapa": "car park on the map",
+"Aparcament al mapa (Google Maps)": "Car park on the map (Google Maps)"
 },
 "glossari": {
 "obaga": "shady side",
