@@ -214,6 +214,7 @@ img,svg,iframe,video{max-width:100%}
     <button data-v="v112" class="e112"><b>✚</b>112</button>
     <button data-v="vlib"><b>📚</b>Rutes</button>
     <button data-v="vbri"><b>📣</b>Briefing</button>
+    <button data-v="vconf"><b>⚙️</b>Configuració</button>
   </nav>
   <div class="tabs" id="tabs-dies"></div>
 </header>
@@ -396,10 +397,6 @@ img,svg,iframe,video{max-width:100%}
 
 <main id="vlib" hidden>
   <section class="card">
-    <h2>Idioma <b>Language</b></h2>
-    <select id="sel-lang" style="width:100%;padding:8px;border:1px solid #d9d3c6;border-radius:8px;font:inherit" data-noi18n></select>
-  </section>
-  <section class="card">
     <h2>Les meves rutes</h2>
     <div id="lib-llista"></div>
   </section>
@@ -414,6 +411,18 @@ img,svg,iframe,video{max-width:100%}
     <div class="botons" style="margin-top:8px"><button class="btn" id="n-fes" disabled>Crear la ruta</button></div>
     <pre id="n-log" class="log"></pre>
   </section>
+</main>
+
+<main id="vconf" hidden>
+  <section class="card">
+    <h2>Idioma <b>Language</b></h2>
+    <select id="sel-lang" style="width:100%;padding:8px;border:1px solid #d9d3c6;border-radius:8px;font:inherit" data-noi18n></select>
+  </section>
+  <section class="card">
+    <h2>El guia <b>surt a les fitxes i al briefing</b></h2>
+    <label class="camp">Nom del guia<input id="c-gnom" placeholder="Nom"></label>
+    <label class="camp">Telèfon del guia<input id="c-gtel" type="tel" placeholder="600 000 000"></label>
+  </section>
   <section class="card">
     <h2>Claude (opcional)</h2>
     <p class="nota"><b>Sense clau:</b> a cada ruta, «Guió amb Claude (xat)» copia una petició que enganxes en un xat de Claude.ai amb la teva subscripció; després enganxes la resposta a l'app.</p>
@@ -421,8 +430,6 @@ img,svg,iframe,video{max-width:100%}
     <label class="camp">Clau d'API<input id="c-key" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
     <div class="botons"><button class="btn s" id="c-prova">Comprovar la clau</button></div><pre class="log" id="c-log"></pre>
     <label class="camp">Model<select id="c-model"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (recomanat)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (més barat)</option><option value="claude-opus-5-5">Claude Opus 5.5 (més car)</option></select></label>
-    <label class="camp">Nom del guia<input id="c-gnom" placeholder="Nom"></label>
-    <label class="camp">Telèfon del guia<input id="c-gtel" type="tel" placeholder="600 000 000"></label>
     <div class="botons" style="margin-top:6px"><a class="btn t" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">🔑 Obtenir una clau de Claude</a><a class="btn s" href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Saldo del compte</a></div>
     <p class="nota">Com fer-ho: entra amb el teu compte (o crea'n un) → <b>Create key</b> → posa-li un nom (p. ex. «Petjada») → <b>copia la clau sencera</b> (comença per «sk-ant-» i només es veu un cop) → enganxa-la aquí a dalt → «Comprovar la clau». Cal tenir saldo al compte de l'API (apartat Billing): la subscripció de Claude.ai (Pro o Max) no serveix per a l'API, es paga a part.</p>
   </section>
@@ -435,6 +442,14 @@ img,svg,iframe,video{max-width:100%}
     <div class="botons"><button class="btn s" id="g-prova">Comprovar el token</button></div>
     <pre class="log" id="g-log"></pre>
     <p class="nota">Rutes: <i>app-rutes/rutes/mobil/</i> · Activitats fetes: <i>app-rutes/activitats/</i> · Fitxes: a la carpeta de cada ruta.</p>
+  </section>
+  <section class="card" id="mem-sec">
+    <h2>Memòria del mòbil <b>rutes, mapes i còpies</b></h2>
+    <p class="nota" id="conf-espai">Calculant l'espai…</p>
+    <div class="botons"><button class="btn s" id="mem-exp">Desar una còpia de seguretat</button><label class="btn s" style="text-align:center;cursor:pointer">Recuperar una còpia<input type="file" id="mem-imp" accept=".json,application/json" hidden></label></div>
+    <div class="botons"><button class="btn s" id="mem-mapes">Esborrar els mapes desats</button></div>
+    <pre class="log" id="mem-log"></pre>
+    <p class="nota">La còpia de seguretat és un fitxer amb totes les rutes, notes, noms de punts i configuració (sense la clau de Claude ni el token de GitHub). Desa-la al núvol o a l'ordinador: serveix per canviar de mòbil o si el navegador esborra les dades. A l'iPhone, instal·la l'app a la pantalla d'inici perquè Safari no esborri les dades.</p>
   </section>
 </main>
 

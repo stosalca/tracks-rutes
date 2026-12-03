@@ -22,7 +22,7 @@ const arees=[['puntual','Avís de puntualitat (surt destacat a la fitxa del clie
 const sec=document.createElement('section'); sec.className='card'; sec.id='fitxes';
 sec.innerHTML=`<h2>Fitxes de la ruta activa <b data-noi18n>${esc(RUTA.nom)}</b></h2>
 <label class="camp">Nom de la ruta<input id="fx-nomruta" data-noi18n></label>
-<p class="nota">Omple les dades i genera la fitxa del client i la fitxa tècnica del guia. S'obren a punt per imprimir o desar en PDF (Imprimir → Desar com a PDF). La resta (trams, hores, plans B, meteo, telèfons) surt de la ruta.</p>
+<p class="nota">Omple les dades i genera la fitxa del client (PDF d'una pàgina, per descarregar o compartir) i la fitxa tècnica del guia (s'obre a punt per imprimir o desar en PDF). La resta (trams, hores, plans B, meteo, telèfons) surt de la ruta.</p>
 ${camps.map(([k,l,t])=>`<label class="camp">${l}<input id="fx-${k}" ${t?`type="${t}"`:''} ${t==='number'?'min="0" step="any"':''}></label>`).join('')}
 <div class="camp" style="margin:8px 0 4px">Imatge de capçalera de la fitxa del client <span class="nota">(si no en tries cap, l'app agafa la millor foto de la zona de Wikimedia Commons)</span></div>
 <div id="fx-img-sel" class="nota"></div>

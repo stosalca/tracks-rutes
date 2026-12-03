@@ -600,7 +600,7 @@ const b64=t=>{ const b=new TextEncoder().encode(t); let s=''; for(let i=0;i<b.le
 // error de pujada: si falta o falla el token, botó per anar a configurar-lo
 window.errPujada=function(el,e,extra){ el.textContent='No s\'ha pogut pujar: '+e.message+(extra||'');
   if(/token/i.test(e.message)){ const b=document.createElement('button'); b.className='btn s'; b.style.cssText='display:block;margin-top:6px'; b.textContent='Configurar el token de GitHub';
-    b.onclick=()=>{ const v=document.querySelector('nav.vistes button[data-v="vlib"]'); if(v) v.click(); setTimeout(()=>{ const g=$('g-sec'); if(g) g.scrollIntoView({behavior:'smooth'}); const t=$('g-tok'); if(t) t.focus(); },150); };
+    b.onclick=()=>{ const v=document.querySelector('nav.vistes button[data-v="vconf"]'); if(v) v.click(); setTimeout(()=>{ const g=$('g-sec'); if(g) g.scrollIntoView({behavior:'smooth'}); const t=$('g-tok'); if(t) t.focus(); },150); };
     el.appendChild(b); } };
 function ghHeaders(){ const c=ghConf(); if(!(c.token||'').trim()) throw new Error('falta el token de GitHub (apartat «GitHub», a la pestanya Rutes)'); return {Authorization:'Bearer '+c.token.trim(),Accept:'application/vnd.github+json'}; }
 const ghRepo=()=>(ghConf().repo||'stosalca/tracks-rutes').trim();
@@ -635,10 +635,26 @@ async function pujaRuta(id,lg){ const r=carregaRuta(id); if(!r) throw new Error(
 
 // ---------- interfície de la biblioteca ----------
 let pendents=null; // dies llegits del GPX abans de crear la ruta
+// ---------- Configuració: memòria del mòbil, còpies de seguretat ----------
+function pintaMem(){ const el=$('conf-espai'); if(!el) return; const nR=lib().length;
+  const mb=v=>(v/1048576).toFixed(v<1048576*10?1:0).replace('.',',')+' MB';
+  if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(e=>{ el.textContent=`${nR} rutes desades. Espai que fa servir l'app: ${mb(e.usage||0)} de ${mb(e.quota||0)} disponibles (rutes, mapes desats per anar sense cobertura i meteo).`; }).catch(()=>{ el.textContent=nR+' rutes desades.'; });
+  else el.textContent=nR+' rutes desades.'; }
+function iniciaMem(){ if(!$('mem-exp')) return;
+  $('mem-exp').onclick=()=>{ const ls={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith('petjada')&&!/^petjada-(github|rutes-conf)$/.test(k)) ls[k]=localStorage.getItem(k); }
+    const conf=Object.assign({},CONF); delete conf.key;
+    const d={app:'Petjada',versio:1,data:new Date().toISOString(),rutes:lib().map(x=>carregaRuta(x.id)).filter(Boolean),localStorage:ls,conf};
+    const u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'})), a=document.createElement('a'); a.href=u; a.download='petjada-copia-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove();
+    $('mem-log').textContent=`Còpia desada (${d.rutes.length} rutes). Guarda el fitxer en un lloc segur.`; };
+  $('mem-imp').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const d=JSON.parse(await f.text()); if(d.app!=='Petjada'||!Array.isArray(d.rutes)) throw new Error('no és una còpia de Petjada');
+      for(const [k,v] of Object.entries(d.localStorage||{})) try{ localStorage.setItem(k,v); }catch(e2){}
+      d.rutes.forEach(r=>desaRuta(r)); if(d.conf){ Object.assign(CONF,d.conf,{key:CONF.key}); escriu(CONFK,CONF); }
+      $('mem-log').textContent=`Recuperades ${d.rutes.length} rutes. Es torna a obrir l'app…`; setTimeout(()=>location.reload(),1500); }
+    catch(er){ $('mem-log').textContent='No s\'ha pogut recuperar: '+er.message; } };
+  $('mem-mapes').onclick=async()=>{ if(!confirm('Esborrar tots els mapes desats per anar sense cobertura? Les rutes no s\'esborren; els mapes es tornaran a baixar quan hi hagi connexió.')) return;
+    try{ for(const k of await caches.keys()) if(/mapes|radar/.test(k)) await caches.delete(k); $('mem-log').textContent='Mapes desats esborrats.'; pintaMem(); }catch(e){ $('mem-log').textContent='Error: '+e.message; } }; }
 function pintaLib(){
   const act=llegeix(ACT,null), L=lib();
-  if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(e=>{ let el=$('lib-espai'); if(!el){ el=document.createElement('p'); el.id='lib-espai'; el.className='nota'; $('lib-llista').after(el); }
-    const mb=v=>(v/1048576).toFixed(v<1048576*10?1:0).replace('.',',')+' MB'; el.textContent=`Espai que fa servir l'app al mòbil: ${mb(e.usage||0)} de ${mb(e.quota||0)} disponibles (rutes, mapes desats i meteo).`; }).catch(()=>{});
   $('lib-llista').innerHTML=L.length?L.slice().reverse().map(x=>`<div class="lr ${x.id===act?'on':''}"><h3>${esc(x.nom)}${(carregaRuta(x.id)||{}).publicada?' <small class="pub">preparada per Claude</small>':''}</h3>
     <p class="nota">${x.dies.map(d=>esc(d.titol)+(d.data?' · '+new Date(d.data+'T12:00').toLocaleDateString((window.LOC||'ca-ES'),{weekday:'short',day:'numeric',month:'short'}):'')).join(' / ')}</p>
     <div class="botons" style="margin-top:6px"><button class="btn s" data-obre="${x.id}">${x.id===act?'Obrir':'Fer servir aquesta ruta'}</button>
@@ -711,7 +727,7 @@ function iniciaLib(){
 }
 function mostraVista(v){
   document.querySelectorAll('nav.vistes button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
-  for(const id of ['vruta','vguio','vbri','vmet','v112','vlib','vfit']) { const e=$(id); if(e) e.hidden=id!==v; }
+  for(const id of ['vruta','vguio','vbri','vmet','v112','vlib','vfit','vconf']) { const e=$(id); if(e) e.hidden=id!==v; }
   const t=document.querySelector('header .tabs'); if(t) t.style.display=v==='vruta'?'':'none';
   window.scrollTo(0,0);
 }
@@ -719,7 +735,7 @@ function mostraVista(v){
 // ---------- arrencada ----------
 window.arrencaApp=async function(){ await precarregaRutes(); arrenca0(); };
 function arrenca0(){
-  iniciaLib();
+  iniciaLib(); iniciaMem();
   sincronitzaPublicades().then(n=>{ if(!n) return; const act=llegeix(ACT,null);
     if(!act||!carregaRuta(act)){ const L=lib(); escriu(ACT,L[L.length-1].id); location.reload(); return; }
     pintaLib(); const b=document.querySelector('nav.vistes button[data-v="vlib"]'); if(b) b.classList.add('nou');
@@ -727,7 +743,8 @@ function arrenca0(){
   document.querySelector('nav.vistes button[data-v="vlib"]').addEventListener('click',()=>{ mostraVista('vlib'); pintaLib(); });
   const id=llegeix(ACT,null), r=id&&carregaRuta(id);
   if(!r){ // sense ruta: només la biblioteca
-    document.querySelectorAll('nav.vistes button').forEach(b=>{ if(b.dataset.v!=='vlib') b.disabled=true; });
+    document.querySelectorAll('nav.vistes button').forEach(b=>{ if(b.dataset.v!=='vlib'&&b.dataset.v!=='vconf') b.disabled=true; });
+    { const bc=document.querySelector('nav.vistes button[data-v="vconf"]'); if(bc) bc.onclick=()=>{ mostraVista('vconf'); pintaMem(); }; }
     mostraVista('vlib'); if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); return;
   }
   if(r.nomsPunts) r.dies.forEach((d,di)=>d.wp.forEach(w=>{ const nn=r.nomsPunts[di+'|'+w.k]; if(typeof nn==='string'){ // format antic: «Codi · Nom nou»
@@ -746,6 +763,6 @@ function arrenca0(){
   document.body.appendChild(s);
 };
 // per a les proves
-Object.assign(window,{mostraVista,cridaClaude,teClauIA:()=>!!(CONF.key||'').trim(),ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
+Object.assign(window,{mostraVista,pintaMem,cridaClaude,teClauIA:()=>!!(CONF.key||'').trim(),ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
 window.__core={esborraRuta,puntsAuto,cruillesTrack,nomenaPB,camins,carregaDEM,alt,camins,nouGraf,node,aresta,dijkstra,cami,estat,hores,hav,unwpx,cost,preparaDies,sincronitzaPublicades,peticioClaude,aplicaResposta,llegeixGPX,situaWaypoints,vessantsDe,estat,creaRuta,generaGuio,carregaRuta,desaRuta};
 })();
