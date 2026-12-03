@@ -392,6 +392,7 @@ FULL = [
 ("Comprovar la clau","Comprobar la clave","Check the key","Vérifier la clé","Verifica la chiave"),
 ("🔑 Obtenir una clau de Claude","🔑 Obtener una clave de Claude","🔑 Get a Claude API key","🔑 Obtenir une clé Claude","🔑 Ottieni una chiave Claude"),
 ("Saldo del compte","Saldo de la cuenta","Account balance","Solde du compte","Saldo dell'account"),
+("Fitxes","Fichas","Sheets","Fiches","Schede"),
 ]
 GLOS = [
 ("obaga","umbría","shady side","ubac","versante in ombra"),

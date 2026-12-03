@@ -37,7 +37,11 @@ ${arees.map(([k,l])=>`<label class="camp">${l}<textarea id="fx-${k}" rows="${k==
 <p class="nota">Una línia per element. Pla C: posa-hi horaris, telèfons, si cal reserva i com s'hi arriba.</p>
 <div class="botons" style="margin-top:8px"><button class="btn t" id="fx-cli">Fitxa del client (PDF, 1 pàgina)</button><button class="btn t" id="fx-gui">Fitxa tècnica del guia</button><button class="btn s" id="fx-puja">Pujar les fitxes al repositori</button></div>
 <pre class="log" id="fx-log"></pre>`;
-const anc=lib.querySelectorAll('section.card')[1]; anc?anc.after(sec):lib.appendChild(sec);
+// pestanya pròpia «📄 Fitxes»
+const vfit=document.createElement('main'); vfit.id='vfit'; vfit.hidden=true; document.body.insertBefore(vfit,lib); vfit.appendChild(sec);
+{ const nav=document.querySelector('nav.vistes'), bl=nav&&nav.querySelector('button[data-v="vlib"]');
+  if(nav&&!nav.querySelector('[data-v="vfit"]')){ const b=document.createElement('button'); b.dataset.v='vfit'; b.innerHTML='<b>📄</b>Fitxes'; nav.insertBefore(b,bl);
+    b.onclick=()=>{ mostraVista('vfit'); const e=document.getElementById('vedit'); if(e) e.hidden=true; }; } }
 
 // punts destacats de la fitxa del client: per defecte inici, punt més alt i final; el nom es pot reescriure (p. ex. P17_Cim del Paller)
 const nomDest=w=>{ if(w.e) return w.e.replace(/^(P\d+[a-z]?) /,'$1_'); const n=(w.n||w.k).split(' · ').slice(1).join(' · '); return n&&n!==w.k?w.k+'_'+n:w.k; };

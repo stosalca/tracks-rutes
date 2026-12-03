@@ -711,7 +711,7 @@ function iniciaLib(){
 }
 function mostraVista(v){
   document.querySelectorAll('nav.vistes button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
-  for(const id of ['vruta','vguio','vbri','vmet','v112','vlib']) { const e=$(id); if(e) e.hidden=id!==v; }
+  for(const id of ['vruta','vguio','vbri','vmet','v112','vlib','vfit']) { const e=$(id); if(e) e.hidden=id!==v; }
   const t=document.querySelector('header .tabs'); if(t) t.style.display=v==='vruta'?'':'none';
   window.scrollTo(0,0);
 }
@@ -746,6 +746,6 @@ function arrenca0(){
   document.body.appendChild(s);
 };
 // per a les proves
-Object.assign(window,{cridaClaude,teClauIA:()=>!!(CONF.key||'').trim(),ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
+Object.assign(window,{mostraVista,cridaClaude,teClauIA:()=>!!(CONF.key||'').trim(),ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
 window.__core={esborraRuta,puntsAuto,cruillesTrack,nomenaPB,camins,carregaDEM,alt,camins,nouGraf,node,aresta,dijkstra,cami,estat,hores,hav,unwpx,cost,preparaDies,sincronitzaPublicades,peticioClaude,aplicaResposta,llegeixGPX,situaWaypoints,vessantsDe,estat,creaRuta,generaGuio,carregaRuta,desaRuta};
 })();
