@@ -3,6 +3,9 @@
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const ST_KEY='petjada-ruta-st-'+RUTA.id;
+// ritme amb neu, per dia (1 = sense neu): el tria el guia a la pestanya ❄️ Neu
+const NEU_RITME_KEY='petjada-neu-ritme-'+RUTA.id; let RITME=null;
+function ritmeNeu(d){ if(!RITME){ try{ RITME=JSON.parse(localStorage.getItem(NEU_RITME_KEY))||{}; }catch(e){ RITME={}; } } return +RITME[d]||1; }
 let st=load();
 let dia=DIES.includes(st.dia)?st.dia:DIES[0];
 let provaHora=null, INI=null, provaManual=null;
@@ -39,7 +42,7 @@ function prepara(key){
   const xy=p.map(q=>[ (q[1]-p[0][1])*111320*Math.cos(lat0), (q[0]-p[0][0])*110540 ]);
   const trams=[]; for(let w=0;w<wp.length-1;w++){const a=wp[w].i,b=wp[w+1].i;
     trams.push({de:wp[w].n,a:wp[w+1].n,ia:a,ib:b,km:(cd[b]-cd[a])/1000,up:cu[b]-cu[a],dn:cn[b]-cn[a]});}
-  trams.forEach(t=>t.h=hores(t.km,t.up,t.dn));
+  trams.forEach(t=>t.h=hores(t.km,t.up,t.dn)/ritmeNeu(dia)*ritmeNeu(key));
   const pb=((typeof PLANSB!=='undefined'&&PLANSB[key])||[]).filter(b=>b.pts.length>1).map(b=>{
     const q=b.pts, m=q.length, bd=new Float64Array(m), bu=new Float64Array(m), bn=new Float64Array(m); let ref=q[0][2];
     for(let i=1;i<m;i++){ bd[i]=bd[i-1]+hav(q[i-1],q[i]); const e=q[i][2]; bu[i]=bu[i-1]; bn[i]=bn[i-1];
@@ -47,7 +50,7 @@ function prepara(key){
     return {...b,m,bd,bu,bn,xy:q.map(z=>[(z[1]-p[0][1])*111320*Math.cos(lat0),(z[0]-p[0][0])*110540])}; });
   return {key,r,p,n,cd,cu,cn,xy,wp,trams,lat0,lon0:p[0][1],lat00:p[0][0],pb};
 }
-function hores(km,up,dn){ if(km<=0) return 0; return Math.max(km/3.5, up/300+dn/400)*1.2; }
+function hores(km,up,dn){ if(km<=0) return 0; return Math.max(km/3.5, up/300+dn/400)*1.2*ritmeNeu(dia); }
 
 // ---------- Parades previstes (editables, per dia; es desen al mòbil) ----------
 function paradesDia(){ st.par=st.par||{};
@@ -756,7 +759,7 @@ function pintaBriefing(){ const el=$('bri'); if(!el) return; const B=briDades(),
     <li><b>Peus:</b> botes de muntanya; bastons si en feu servir.</li>
     <li><b>Aigua</b> (mínim 1,5–2 L) i menjar per a tot el dia.</li>
     <li><b>Frontal</b>, medicació pròpia, crema solar i ulleres de sol.</li>
-    <li>DNI i targeta sanitària; mòbil carregat.</li></ul>${ta('mat','Material específic d\'aquesta ruta (corda, arnès, sac…)',2)}`)+
+    <li>DNI i targeta sanitària; mòbil carregat.</li>${window.NEU&&NEU.actiu()?`<li><b>❄️ Hivern:</b> DVA encès i comprovat amb el test de grup (emissió i recepció), pala i sonda; crampons i piolet; raquetes si cal; ulleres de categoria 4 i guants de recanvi.</li>`:''}</ul>${ta('mat','Material específic d\'aquesta ruta (corda, arnès, sac…)',2)}`)+
   sec(6,'fun','Funcionament del grup',`<ul><li>Jo vaig <b>davant</b> i marco el ritme. Ningú m'avança.</li>
     <li>Anem <b>junts</b>. Una persona va l'última i m'avisa si algú es despenja.</li>
     <li>Primera parada curta al primer punt per beure i treure capes; després, parades previstes. Si necessiteu parar, digueu-ho de seguida.</li>
@@ -1369,6 +1372,7 @@ const MAPES=[
   {id:'esritopo',nom:'Topogràfic Esri (tot el món)',curt:'Esri topo',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',zmax:18,attr:'© Esri, HERE, Garmin, USGS',cors:true,mon:true},
   {id:'otm',nom:'OpenTopoMap (tot el món)',curt:'OpenTopoMap',url:'https://tile.opentopomap.org/{z}/{x}/{y}.png',zmax:17,attr:'© OpenTopoMap (CC-BY-SA)',cors:true,mon:true},
   {id:'cob112',nom:'Cobertura teòrica del 112 (Catalunya, groc = hi ha cobertura)',curt:'Cobertura 112',wms:COB_WMS+'&WIDTH=256&HEIGHT=256&BBOX={bbox}',url:'',zmax:16,attr:'Cobertura 112 © Generalitat (CTTI)'},
+  {id:'pend',nom:'Pendents de més de 30° (terreny d\'allaus)',curt:'Pendents',gen:'pend',url:'',zmax:15,attr:'Pendents: model del terreny (Terrarium)'},
   {id:'strava',nom:'Heatmap de Strava (per on passa la gent)',curt:'Strava',attr:'© Strava (heatmap)',url:'',zmax:12}];
 const TZMAX=16, ZMIN=12, ZMAX=18;
 const MAPES_KEY='petjada-rutes-mapes-on';
@@ -1417,7 +1421,7 @@ function mapesOn(){ let m=null; try{ m=JSON.parse(localStorage.getItem(MAPES_KEY
 function desaMapes(ids){ try{localStorage.setItem(MAPES_KEY+'-'+paisRuta().id,JSON.stringify(ids))}catch(e){} }
 const M={z:15,cx:null,cy:null,follow:true,imgs:new Map(),E:null,ptrs:new Map(),pinch:null};
 function wpx(lat,lon,z){const s=256*2**z, la=rad(lat); return [(lon+180)/360*s,(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*s];}
-function tileUrl(z,x,y,L){ L=L||mapesOn()[0]||MAPES.find(m=>m.id==='otm');
+function tileUrl(z,x,y,L){ L=L||mapesOn()[0]||MAPES.find(m=>m.id==='otm'); if(L.gen) return '';
   if(L.wms){ const E=20037508.342789244, s=2*E/2**z; return L.wms.replace('{bbox}',[-E+x*s,E-(y+1)*s,-E+(x+1)*s,E-y*s].map(v=>v.toFixed(2)).join(',')); }
   return L.url.replace('{z}',z).replace('{x}',x).replace('{y}',y);}
 function dibuixaMapa(E){
@@ -1434,8 +1438,9 @@ function dibuixaMapa(E){
     if(ty<0||ty>=n) continue;
     const key=L.id+'/'+tz+'/'+tx+'/'+ty; keep.add(key);
     let img=M.imgs.get(key);
-    if(!img){ img=new Image(); img.alt=''; img.decoding='async'; img.onerror=()=>{img.style.visibility='hidden'}; img.src=tileUrl(tz,tx,ty,L); cont.appendChild(img); M.imgs.set(key,img); }
-    img.style.zIndex=li+1; if(L.id==='strava'){ img.style.mixBlendMode='multiply'; } else if(li>0) img.style.opacity=.85;
+    if(!img&&L.gen&&!window.pendTile) continue; // la capa de pendents es genera quan el mòdul de neu ja és a punt
+    if(!img){ img=new Image(); img.alt=''; img.decoding='async'; img.onerror=()=>{img.style.visibility='hidden'}; if(L.gen){ if(window.pendTile) window.pendTile(tz,tx,ty).then(u=>{ if(u) img.src=u; else img.style.visibility='hidden'; }); } else img.src=tileUrl(tz,tx,ty,L); cont.appendChild(img); M.imgs.set(key,img); }
+    img.style.zIndex=li+1; if(L.id==='strava'){ img.style.mixBlendMode='multiply'; } else if(L.gen){ img.style.opacity=1; } else if(li>0) img.style.opacity=.85;
     img.style.left=(tx*ts-x0)+'px'; img.style.top=(ty*ts-y0)+'px'; img.style.width=img.style.height=ts+'px';
   } });
   if($('m-attr')) $('m-attr').textContent=[...ON.map(L=>L.attr),...(SND.on&&SND.rels&&SND.rels.length?['Senders: Waymarked Trails']:[]),'© OpenStreetMap ODbL'].join(' · ');
@@ -1730,7 +1735,7 @@ function dibuixaOSM(x0,y0,W,H){
 }
 (function(){
   { const el=$('c-mapes'), on=mapesOn().map(L=>L.id);
-    const P=paisRuta(), lab=L=>`<label><input type="checkbox" value="${L.id}" ${on.includes(L.id)?'checked':''}> ${esc(L.nom)}</label>`, cap=['cob112','strava'];
+    const P=paisRuta(), lab=L=>`<label><input type="checkbox" value="${L.id}" ${on.includes(L.id)?'checked':''}> ${esc(L.nom)}</label>`, cap=['cob112','pend','strava'];
     const rec=P.mapes.map(id=>MAPES.find(m=>m.id===id)).filter(Boolean), mon=MAPES.filter(m=>m.mon&&!P.mapes.includes(m.id)), alt=MAPES.filter(m=>!m.mon&&!cap.includes(m.id)&&!P.mapes.includes(m.id));
     el.innerHTML=`<label class="camp" style="display:block;margin:4px 0 8px">País o zona de la ruta <select id="c-pais">${PAISOS.map(p=>`<option value="${p.id}" ${p.id===P.id?'selected':''}>${esc(p.nom)}</option>`).join('')}</select></label>`+
       `<p class="nota" style="margin:2px 0">Capes (a sobre)</p>`+MAPES.filter(m=>cap.includes(m.id)&&(m.id!=='cob112'||P.id==='cat')).reverse().map(lab).join('')+
@@ -1764,7 +1769,7 @@ function llistaTeselles(){
         const [xa,ya]=wpx(lat+dl,lon-dn,z), [xb,yb]=wpx(lat-dl,lon+dn,z);
         for(let x=Math.floor(xa/256);x<=Math.floor(xb/256);x++) for(let y=Math.floor(ya/256);y<=Math.floor(yb/256);y++) set.add(z+'/'+x+'/'+y);
       }}}
-  const out=[]; for(const k of set){ const [z,x,y]=k.split('/'); for(const L of ON) if(+z<=L.zmax) out.push(tileUrl(z,x,y,L)); } return out;
+  const out=[]; for(const k of set){ const [z,x,y]=k.split('/'); for(const L of ON) if(+z<=L.zmax&&!L.gen) out.push(tileUrl(z,x,y,L)); } return out;
 }
 async function estatMapes(){
   try{ if(!('caches' in window)) return; const c=await caches.open(TILE_CACHE), ks=await c.keys(), tot=llistaTeselles().length;

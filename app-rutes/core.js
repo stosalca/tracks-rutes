@@ -759,10 +759,10 @@ function arrenca0(){
   $('nom-ruta').textContent=r.nom; document.title='Petjada · '+r.nom;
   $('tabs-dies').innerHTML=r.dies.length>1?DIES.map(k=>`<button data-d="${k}">${esc(RUTES[k].curt)}</button>`).join(''):'';
   const s=document.createElement('script'); s.src='app.js';
-  s.onload=()=>['activitat.js','fitxes.js','editor.js'].forEach(f=>{ const x=document.createElement('script'); x.src=f; document.body.appendChild(x); });
+  s.onload=()=>['activitat.js','fitxes.js','editor.js','neu.js'].forEach(f=>{ const x=document.createElement('script'); x.src=f; document.body.appendChild(x); });
   document.body.appendChild(s);
 };
 // per a les proves
-Object.assign(window,{mostraVista,pintaMem,cridaClaude,teClauIA:()=>!!(CONF.key||'').trim(),ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
+Object.assign(window,{carregaDEM,altDEM:alt,DEMZ,mostraVista,pintaMem,cridaClaude,teClauIA:()=>!!(CONF.key||'').trim(),ghPut,ghPutBin,ghConf,slugRuta,gpxRuta,pujaRuta,carpetaRuta,carregaRutaG:carregaRuta,desaRutaG:desaRuta});
 window.__core={esborraRuta,puntsAuto,cruillesTrack,nomenaPB,camins,carregaDEM,alt,camins,nouGraf,node,aresta,dijkstra,cami,estat,hores,hav,unwpx,cost,preparaDies,sincronitzaPublicades,peticioClaude,aplicaResposta,llegeixGPX,situaWaypoints,vessantsDe,estat,creaRuta,generaGuio,carregaRuta,desaRuta};
 })();
